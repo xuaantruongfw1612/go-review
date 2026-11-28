@@ -11,11 +11,12 @@
     <input type="file" id="file" accept=".sgf">
     <label>Độ sâu <select id="visits"><option value="30">Nhanh (30)</option><option value="50" selected>Vừa (50)</option><option value="100">Kỹ (100)</option></select></label>
   </div>
-  <div class="card">
-    <strong>Ván đã phân tích</strong>
+  <details class="card" id="savedBox" open>
+    <summary><strong>Ván đã phân tích</strong> <span class="mute" id="savedCount"></span></summary>
     <div id="saved"><p class="mute">Đang tải…</p></div>
-  </div>
+  </details>
   <div class="card" id="viewer" hidden>
+    <div id="stage">
     <svg id="board" viewBox="0 0 600 600" role="img" aria-label="Bàn cờ"></svg>
     <div class="row ctl">
       <button id="home" aria-label="Về đầu ván" title="Về đầu ván (Home)">⏮</button>
@@ -24,17 +25,24 @@
       <button id="end" aria-label="Đến cuối ván" title="Đến cuối ván (End)">⏭</button>
       <button id="prevErr" title="Sai lầm trước, tức nước mất từ 3 điểm ( [ )">◀ Sai lầm</button>
       <button id="nextErr" title="Sai lầm sau, tức nước mất từ 3 điểm ( ] )">Sai lầm ▶</button>
+      <button id="play" aria-pressed="false">▶ Phát</button>
+      <button id="focusExit" title="Thoát chế độ tập trung (Esc)">✕ Thoát tập trung</button>
+    </div>
     </div>
     <div class="row ctl">
-      <button id="play" aria-pressed="false">▶ Phát</button>
+      <button id="focus" title="Làm mờ mọi thứ, chỉ giữ bàn cờ (F)">◎ Tập trung</button>
       <label>Tốc độ <select id="speed"><option value="2000">Chậm</option><option value="1000" selected>Vừa</option><option value="400">Nhanh</option></select></label>
       <label>Số thứ tự <select id="numbers"><option value="off">Tắt</option><option value="last10">10 nước gần nhất</option><option value="all">Tất cả</option></select></label>
       <label><input type="checkbox" id="ownership"> Lãnh thổ</label>
       <span class="mute" id="ownNote" hidden>Ván này chưa có dữ liệu lãnh thổ, hãy phân tích lại.</span>
       <button id="export" title="Tải kỳ phổ SGF kèm nhận xét của KataGo">Xuất SGF</button>
     </div>
+    <div class="row ctl">
+      <label>Nước mỗi hình <select id="perDiagram"><option value="50" selected>50</option><option value="100">100</option><option value="0">Cả ván</option></select></label>
+      <button id="exportPdf" title="Tải kỳ phổ dạng PDF để in">Xuất PDF</button>
+    </div>
     <div class="info" id="info"></div>
-    <p class="mute hint">Phím tắt: ← → đi từng nước · Home/End về đầu/cuối · [ ] sai lầm trước/sau · Cách để phát/dừng.<br>Lãnh thổ: ô vuông đen/trắng là vùng KataGo cho là của Đen/Trắng, ô càng to càng chắc chắn.</p>
+    <p class="mute hint">Phím tắt: ← → đi từng nước · Home/End về đầu/cuối · [ ] sai lầm trước/sau · Cách để phát/dừng · F tập trung · Esc thoát.<br>Lãnh thổ: ô vuông đen/trắng là vùng KataGo cho là của Đen/Trắng, ô càng to càng chắc chắn.</p>
   </div>
 </section>
 <aside>
@@ -53,5 +61,6 @@
   </div>
 </aside>
 </main>
+<div id="dim" hidden></div>
 <script type="module" src="js/main.js"></script>
 </body></html>

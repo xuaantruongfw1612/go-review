@@ -37,8 +37,8 @@ export function parseSgf(text, fname = "") {
   }
 
   // tên ván: "Đen vs Trắng (ngày)"; nếu SGF không có thì dùng tên file
-  const pb = first("PB").trim(), pw = first("PW").trim(), dt = first("DT").trim();
+  const pb = first("PB").trim(), pw = first("PW").trim(), dt = first("DT").trim(), re = first("RE").trim();
   let name = pb || pw ? `${pb || "?"} vs ${pw || "?"}` : fname.replace(/\.sgf$/i, "");
   if (dt) name += ` (${dt})`;
-  return { n, komi, rules, moves, init, name, meta: { pb, pw, dt } };
+  return { n, komi, rules, moves, init, name, meta: { pb, pw, dt, re } };
 }

@@ -43,7 +43,7 @@ def validate(body):
         raise ValueError("ván cờ quá lớn")
     rules = body.get("rules")
     raw_meta = body.get("meta") if isinstance(body.get("meta"), dict) else {}
-    meta = {k: str(raw_meta[k])[:config.NAME_MAX] for k in ("pb", "pw", "dt") if raw_meta.get(k)}
+    meta = {k: str(raw_meta[k])[:config.NAME_MAX] for k in ("pb", "pw", "dt", "re") if raw_meta.get(k)}
     return {"size": size, "komi": komi, "moves": moves, "initialStones": init,
             "rules": rules if rules in ("japanese", "chinese") else "japanese",
             "visits": max(config.VISITS_MIN, min(config.VISITS_MAX, visits)),

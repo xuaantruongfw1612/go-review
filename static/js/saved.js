@@ -5,6 +5,7 @@ import * as api from "./api.js";
 export async function refreshSaved() {
   try {
     const g = await api.listGames();
+    $("savedCount").textContent = `(${g.length})`;
     $("saved").innerHTML = g.length
       ? g.map(x => `<div class="it">`
           + `<button class="open" data-id="${x.id}"><b>${esc(x.name)}</b>`
@@ -17,7 +18,15 @@ export async function refreshSaved() {
   }
 }
 
+// Nhớ trạng thái thu gọn giữa các lần mở trang (bỏ qua nếu trình duyệt chặn lưu trữ)
+function rememberCollapse(box) {
+  const KEY = "goreview.savedClosed";
+  try { box.open = localStorage.getItem(KEY) !== "1"; } catch (e) {}
+  box.ontoggle = () => { try { localStorage.setItem(KEY, box.open ? "0" : "1"); } catch (e) {} };
+}
+
 export function initSaved({ onOpen }) {
+  rememberCollapse($("savedBox"));
   $("saved").onclick = async e => {
     const open = e.target.closest(".open"), ren = e.target.closest(".ren"), del = e.target.closest(".del");
     try {

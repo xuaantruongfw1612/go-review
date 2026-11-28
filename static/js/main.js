@@ -8,7 +8,8 @@ import { drawBoard } from "./board-view.js";
 import { drawGraph, graphPosition } from "./graph-view.js";
 import { renderInfo, renderLegend, renderStats, renderTopList } from "./panels.js";
 import { initSaved, refreshSaved } from "./saved.js";
-import { toSgf, downloadText, safeName } from "./sgf-export.js";
+import { toSgf, downloadText, downloadBlob, safeName } from "./sgf-export.js";
+import { toPdf } from "./kifu-pdf.js";
 
 let S = null;          // ván đang xem (đã có kết quả phân tích)
 let jobToken = 0;      // đổi số này để huỷ vòng chờ kết quả cũ
@@ -67,6 +68,13 @@ function startPlay() {
   setPlayUi(true);
 }
 const togglePlay = () => playTimer ? stopPlay() : startPlay();
+
+// ---- chế độ tập trung ----
+function setFocus(on) {
+  document.body.classList.toggle("focus", on);
+  $("dim").hidden = !on;
+  document.activeElement?.blur();          // để phím cách vẫn là phát/dừng
+}
 
 // ---- phân tích file mới ----
 async function poll(id, game, token) {
@@ -133,6 +141,15 @@ $("speed").onchange = e => { e.target.blur(); if (playTimer) startPlay(); };
 $("numbers").onchange = e => { e.target.blur(); if (S) go(S.t); };
 $("ownership").onchange = e => { e.target.blur(); if (S) go(S.t); };
 $("export").onclick = () => downloadText(safeName(S.name) + ".sgf", toSgf(S));
+$("exportPdf").onclick = () => {
+  try {
+    downloadBlob(safeName(S.name) + ".pdf", toPdf(S, +$("perDiagram").value));
+  } catch (e) {
+    setMsg("Không xuất được PDF: " + e.message);
+  }
+};
+$("focus").onclick = () => setFocus(true);
+$("focusExit").onclick = $("dim").onclick = () => setFocus(false);
 $("graph").onclick = e => { if (S) go(graphPosition(e.currentTarget, e, S.moves.length)); };
 $("list").onclick = e => { const b = e.target.closest("button"); if (b) go(+b.dataset.t); };
 
@@ -140,6 +157,8 @@ addEventListener("keydown", e => {
   if (!S || e.ctrlKey || e.metaKey || e.altKey) return;
   if (e.target.closest("input,select,textarea")) return;
   switch (e.key) {
+    case "f": case "F": setFocus(!document.body.classList.contains("focus")); break;
+    case "Escape": setFocus(false); break;
     case "ArrowLeft": go(S.t - 1); break;
     case "ArrowRight": go(S.t + 1); break;
     case "Home": go(0); break;

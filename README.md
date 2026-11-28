@@ -25,6 +25,8 @@ go-review/
 │       ├── board-view.js  # vẽ bàn cờ (có lớp lãnh thổ)
 │       ├── graph-view.js  # vẽ đồ thị
 │       ├── sgf-export.js  # xuất kỳ phổ SGF kèm nhận xét
+│       ├── kifu-pdf.js    # dựng các hình kỳ phổ để xuất PDF
+│       ├── pdf.js         # ghi file PDF
 │       ├── panels.js      # thông tin nước, thống kê, danh sách
 │       ├── saved.js       # danh sách ván đã lưu
 │       └── util.js
@@ -42,10 +44,9 @@ hoặc đặt biến môi trường `KATAGO_CMD`.
  
 ## Phím tắt
  
-← → đi từng nước · Home/End về đầu/cuối · `[` `]` sai lầm trước/sau · Cách để phát/dừng.
+← → đi từng nước · Home/End về đầu/cuối · `[` `]` sai lầm trước/sau · Cách để phát/dừng · F tập trung · Esc thoát.
  
 ## Mức sai (theo điểm mất của một nước)
  
 Tốt: dưới 1 · Nước tồi: 1 đến 3 · Sai lầm: 3 đến 6 · Sai lầm lớn: từ 6.
 Chỉnh ngưỡng trong `static/js/analysis.js`.
- 

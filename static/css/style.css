@@ -42,3 +42,14 @@ button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid 
 #saved .ren,#saved .del{border:0;border-radius:0;color:var(--mute)}
 #saved .ren:hover{color:var(--acc)}
 #saved .del:hover{color:var(--bad)}
+summary{cursor:pointer}
+#savedBox[open] summary{margin-bottom:6px}
+
+/* chế độ tập trung: phủ mờ cả trang, đưa bàn cờ ra giữa */
+#dim{position:fixed;inset:0;z-index:10;background:color-mix(in srgb,var(--bg) 90%,transparent);backdrop-filter:blur(8px)}
+#focusExit{display:none}
+body.focus{overflow:hidden}
+body.focus #stage{position:fixed;z-index:11;top:50%;left:50%;transform:translate(-50%,-50%);width:min(96vw,calc(100dvh - 130px))}
+body.focus #stage .ctl{justify-content:center}
+body.focus #focusExit{display:inline-block}
+@media(max-width:600px),(max-height:500px){body.focus #stage{width:min(96vw,calc(100dvh - 170px))}}

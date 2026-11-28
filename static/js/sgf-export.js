@@ -15,6 +15,7 @@ export function toSgf(game) {
   if (meta.pb) s += `PB[${esc(meta.pb)}]`;
   if (meta.pw) s += `PW[${esc(meta.pw)}]`;
   if (meta.dt) s += `DT[${esc(meta.dt)}]`;
+  if (meta.re) s += `RE[${esc(meta.re)}]`;
   s += `C[${esc(`Phân tích bằng KataGo.\nTổng điểm mất: Đen ${f1(st.B.total)}, Trắng ${f1(st.W.total)}.\nTam giác là nước AI gợi ý ở những nước mất từ 1 điểm.`)}]`;
 
   for (const c of ["B", "W"]) {                      // quân chấp / quân đặt sẵn
@@ -37,8 +38,11 @@ export function toSgf(game) {
 
 export const safeName = s => s.replace(/[\\/:*?"<>|]+/g, "_").trim() || "van-co";
 
-export function downloadText(filename, text) {
-  const url = URL.createObjectURL(new Blob([text], { type: "application/x-go-sgf;charset=utf-8" }));
+export const downloadText = (filename, text) =>
+  downloadBlob(filename, new Blob([text], { type: "application/x-go-sgf;charset=utf-8" }));
+
+export function downloadBlob(filename, blob) {
+  const url = URL.createObjectURL(blob);
   const a = document.createElement("a");
   a.href = url;
   a.download = filename;
