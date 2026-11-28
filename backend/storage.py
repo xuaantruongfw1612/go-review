@@ -1,4 +1,5 @@
 """Lưu ván đã phân tích: mỗi ván một file JSON trong saved/."""
+import hashlib
 import json
 import os
 import re
@@ -30,14 +31,40 @@ def _write(gid, data):
     os.replace(tmp, _path(gid))          # ghi nguyên tử, không bao giờ để file nửa chừng
 
 
+def _fingerprint(size, komi, rules, moves, init):
+    """Dấu vân tay của ván cờ (không phụ thuộc tên), để nhận ra cùng một ván."""
+    raw = json.dumps([int(size), float(komi), rules, moves, init], sort_keys=True)
+    return hashlib.sha1(raw.encode("utf-8")).hexdigest()
+
+
+def _find_same(fp, visits):
+    """Bản đã lưu của cùng ván ở cùng độ sâu, hoặc None."""
+    for fn in os.listdir(config.SAVE_DIR):
+        if not fn.endswith(".json"):
+            continue
+        try:
+            with open(os.path.join(config.SAVE_DIR, fn), encoding="utf-8") as f:
+                d = json.load(f)
+            if d["visits"] == visits and _fingerprint(
+                    d["size"], d["komi"], d["rules"], d["moves"], d.get("init", [])) == fp:
+                return d
+        except (OSError, ValueError, KeyError, TypeError):
+            continue
+    return None
+
+
 def save(gid, req, res):
-    """req: yêu cầu đã kiểm tra (xem jobs.validate); res: danh sách kết quả từng thế cờ."""
+    """Lưu kết quả. Cùng ván + cùng độ sâu đã có thì ghi đè bản đó (giữ id và tên)."""
     data = {"id": gid, "name": req["name"] or "Ván không tên",
             "created": int(time.time()), "visits": req["visits"],
             "size": req["size"], "komi": req["komi"], "rules": req["rules"],
             "moves": req["moves"], "init": req["initialStones"], "res": res}
+    fp = _fingerprint(req["size"], req["komi"], req["rules"], req["moves"], req["initialStones"])
     with _WRITE_LOCK:
-        _write(gid, data)
+        old = _find_same(fp, req["visits"])
+        if old:
+            data["id"], data["name"] = old["id"], old["name"]
+        _write(data["id"], data)
 
 
 def list_games():

@@ -91,8 +91,11 @@ $("file").onchange = async e => {
   const game = buildGame(parseSgf(await f.text(), f.name));
   if (!game.moves.length) { setMsg("File SGF này không có nước đi nào."); return; }
   setMsg("Đang gửi ván cờ…");
+  // đánh dấu độ sâu vào tên, ví dụ "An vs Bình · Kỹ (100)"
+  const depth = $("visits").selectedOptions[0].textContent;
+  const name = `${game.name.slice(0, 60)} · ${depth}`;
   try {
-    const { id } = await api.analyze({ size: game.n, komi: game.komi, rules: game.rules, name: game.name,
+    const { id } = await api.analyze({ size: game.n, komi: game.komi, rules: game.rules, name,
       moves: game.moves, initialStones: game.init, visits: +$("visits").value });
     poll(id, game, token);
   } catch (err) {
