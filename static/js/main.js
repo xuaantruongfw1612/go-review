@@ -1,0 +1,150 @@
+// Điểm vào: nối giao diện với các module còn lại
+import { $ } from "./util.js";
+import * as api from "./api.js";
+import { parseSgf } from "./sgf.js";
+import { buildGame } from "./game.js";
+import { computeLoss, nextMistake, prevMistake } from "./analysis.js";
+import { drawBoard } from "./board-view.js";
+import { drawGraph, graphPosition } from "./graph-view.js";
+import { renderInfo, renderLegend, renderStats, renderTopList } from "./panels.js";
+import { initSaved, refreshSaved } from "./saved.js";
+
+let S = null;          // ván đang xem (đã có kết quả phân tích)
+let jobToken = 0;      // đổi số này để huỷ vòng chờ kết quả cũ
+let playTimer = null;
+
+const setMsg = t => { $("msg").textContent = t; };
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+
+// ---- xem ván ----
+function show(game, res) {
+  stopPlay();
+  game.res = res;
+  game.loss = computeLoss(game.moves, res);
+  S = game;
+  ["viewer", "graphCard", "statsCard", "listCard"].forEach(id => { $(id).hidden = false; });
+  renderStats($("stats"), S);
+  renderTopList($("list"), S);
+  go(0);
+}
+
+function go(t) {
+  S.t = Math.max(0, Math.min(S.moves.length, t));
+  drawBoard($("board"), S, S.t, $("numbers").value);
+  drawGraph($("graph"), S, S.t);
+  renderInfo($("info"), S, S.t);
+  const N = S.moves.length;
+  $("home").disabled = $("prev").disabled = S.t === 0;
+  $("next").disabled = $("end").disabled = S.t === N;
+  $("prevErr").disabled = prevMistake(S.loss, S.t) < 0;
+  $("nextErr").disabled = nextMistake(S.loss, S.t) < 0;
+}
+
+const jump = find => { const i = find(S.loss, S.t); if (i >= 0) go(i); };
+
+// ---- phát tự động ----
+function setPlayUi(on) {
+  $("play").textContent = on ? "⏸ Dừng" : "▶ Phát";
+  $("play").setAttribute("aria-pressed", on);
+}
+function stopPlay() {
+  clearInterval(playTimer);
+  playTimer = null;
+  setPlayUi(false);
+}
+function startPlay() {
+  if (!S) return;
+  clearInterval(playTimer);
+  if (S.t >= S.moves.length) go(0);
+  playTimer = setInterval(() => {
+    go(S.t + 1);
+    if (S.t >= S.moves.length) stopPlay();
+  }, +$("speed").value);
+  setPlayUi(true);
+}
+const togglePlay = () => playTimer ? stopPlay() : startPlay();
+
+// ---- phân tích file mới ----
+async function poll(id, game, token) {
+  while (token === jobToken) {
+    let j;
+    try { j = await api.status(id); } catch (e) { setMsg("Lỗi: " + e.message); return; }
+    if (token !== jobToken) return;
+    if (j.state === "error") { setMsg("Lỗi: " + j.error); return; }
+    if (j.state === "done") {
+      show(game, j.res);
+      setMsg(`Xong: ${game.moves.length} nước. Bấm vào đồ thị hoặc danh sách để xem từng thế cờ.`);
+      refreshSaved();
+      return;
+    }
+    setMsg(`Đang phân tích: ${j.done}/${j.total} thế cờ`);
+    await sleep(1500);
+  }
+}
+
+$("file").onchange = async e => {
+  const f = e.target.files[0];
+  if (!f) return;
+  e.target.value = "";                     // cho phép chọn lại đúng file đó lần sau
+  const token = ++jobToken;
+  stopPlay();
+  const game = buildGame(parseSgf(await f.text(), f.name));
+  if (!game.moves.length) { setMsg("File SGF này không có nước đi nào."); return; }
+  setMsg("Đang gửi ván cờ…");
+  try {
+    const { id } = await api.analyze({ size: game.n, komi: game.komi, rules: game.rules, name: game.name,
+      moves: game.moves, initialStones: game.init, visits: +$("visits").value });
+    poll(id, game, token);
+  } catch (err) {
+    setMsg("Máy chủ từ chối: " + err.message);
+  }
+};
+
+// ---- mở ván đã lưu ----
+async function openSaved(id) {
+  jobToken++;
+  setMsg("Đang mở ván đã lưu…");
+  try {
+    const d = await api.getGame(id);
+    show(buildGame({ n: d.size, komi: d.komi, rules: d.rules, moves: d.moves, init: d.init, name: d.name }), d.res);
+    setMsg(`Đã mở "${d.name}": ${d.moves.length} nước. Bấm vào đồ thị hoặc danh sách để xem từng thế cờ.`);
+  } catch (err) {
+    setMsg("Không mở được ván này: " + err.message);
+    refreshSaved();
+  }
+}
+
+// ---- nối nút bấm ----
+$("home").onclick = () => go(0);
+$("prev").onclick = () => go(S.t - 1);
+$("next").onclick = () => go(S.t + 1);
+$("end").onclick = () => go(S.moves.length);
+$("prevErr").onclick = () => jump(prevMistake);
+$("nextErr").onclick = () => jump(nextMistake);
+$("play").onclick = togglePlay;
+$("speed").onchange = e => { e.target.blur(); if (playTimer) startPlay(); };
+$("numbers").onchange = e => { e.target.blur(); if (S) go(S.t); };
+$("graph").onclick = e => { if (S) go(graphPosition(e.currentTarget, e, S.moves.length)); };
+$("list").onclick = e => { const b = e.target.closest("button"); if (b) go(+b.dataset.t); };
+
+addEventListener("keydown", e => {
+  if (!S || e.ctrlKey || e.metaKey || e.altKey) return;
+  if (e.target.closest("input,select,textarea")) return;
+  switch (e.key) {
+    case "ArrowLeft": go(S.t - 1); break;
+    case "ArrowRight": go(S.t + 1); break;
+    case "Home": go(0); break;
+    case "End": go(S.moves.length); break;
+    case "[": jump(prevMistake); break;
+    case "]": jump(nextMistake); break;
+    case " ":
+      if (e.target.closest("button")) return;   // để nút đang chọn tự xử lý phím cách
+      togglePlay();
+      break;
+    default: return;
+  }
+  e.preventDefault();
+});
+
+renderLegend($("legend"));
+initSaved({ onOpen: openSaved });

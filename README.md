@@ -1,5 +1,57 @@
 # go-review
 
 ```bash
-git clone https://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@github.com/xuaantruongfw1612/go-review/git --depth 1
+git clone https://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@github.com/xuaantruongfw1612/go-review.git --depth 1
 ```
+---
+
+# Phân tích ván cờ vây
+ 
+Giao diện web phân tích ván cờ bằng KataGo. Máy chủ chỉ dùng thư viện chuẩn của Python.
+ 
+## Cấu trúc
+ 
+```
+go-review/
+├── server.py            # điểm vào: python3 server.py
+├── backend/
+│   ├── config.py        # đường dẫn KataGo, cổng, giới hạn
+│   ├── jobs.py          # kiểm tra yêu cầu, chạy KataGo, theo dõi tiến độ
+│   ├── storage.py       # lưu / liệt kê / mở / đổi tên / xoá ván đã phân tích
+│   └── handler.py       # định tuyến HTTP và phục vụ file tĩnh
+├── static/
+│   ├── index.html
+│   ├── css/style.css
+│   └── js/
+│       ├── main.js        # nối giao diện với các module
+│       ├── api.js         # gọi máy chủ
+│       ├── sgf.js         # đọc file SGF
+│       ├── go.js          # luật bắt quân, đổi toạ độ SGF/GTP
+│       ├── game.js        # dựng thế cờ sau từng nước
+│       ├── analysis.js    # điểm mất, mức sai, thống kê
+│       ├── board-view.js  # vẽ bàn cờ
+│       ├── graph-view.js  # vẽ đồ thị
+│       ├── panels.js      # thông tin nước, thống kê, danh sách
+│       ├── saved.js       # danh sách ván đã lưu
+│       └── util.js
+└── saved/               # tự tạo, mỗi ván một file JSON
+```
+ 
+## Chạy
+ 
+```
+python3 server.py
+```
+ 
+Mở http://127.0.0.1:8080 qua SSH tunnel. Đổi đường dẫn KataGo trong `backend/config.py`
+hoặc đặt biến môi trường `KATAGO_CMD`.
+ 
+## Phím tắt
+ 
+← → đi từng nước · Home/End về đầu/cuối · `[` `]` sai lầm trước/sau · Cách để phát/dừng.
+ 
+## Mức sai (theo điểm mất của một nước)
+ 
+Tốt: dưới 1 · Nước tồi: 1 đến 3 · Sai lầm: 3 đến 6 · Sai lầm lớn: từ 6.
+Chỉnh ngưỡng trong `static/js/analysis.js`.
+ 

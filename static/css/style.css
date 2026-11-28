@@ -1,0 +1,44 @@
+:root{--bg:#e9edf0;--ink:#16202a;--mute:#5d6b78;--card:#fff;--acc:#0b7285;--bad:#c2410c;--line:#cbd3da;
+  --good:#2f9e44;--warn:#b7791f;--worst:#b91c1c}
+@media(prefers-color-scheme:dark){:root{--bg:#10161c;--ink:#e6ebef;--mute:#92a0ad;--card:#18212a;--acc:#4cc2d4;--bad:#fb923c;--line:#2b3744;
+  --good:#69db7c;--warn:#f5c451;--worst:#f87171}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 system-ui,sans-serif}
+main{max-width:1100px;margin:0 auto;padding:20px;display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:20px}
+@media(max-width:860px){main{grid-template-columns:1fr}}
+h1{font-size:20px;margin:0 0 4px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:6px;padding:14px;margin-bottom:14px}
+.mute{color:var(--mute);font-size:13px}
+button,select{font:inherit;color:inherit;background:var(--card);border:1px solid var(--line);border-radius:4px;padding:6px 12px;cursor:pointer}
+button:disabled{opacity:.45;cursor:default}
+button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.ctl{margin-top:10px}
+.info{margin-top:10px}
+.hint{margin:8px 0 0}
+#board{width:100%;height:auto;display:block;border-radius:4px}
+
+/* danh sách nước mất nhiều điểm */
+#list button{display:flex;justify-content:space-between;gap:8px;width:100%;border:0;border-bottom:1px solid var(--line);border-radius:0;text-align:left}
+#list button:hover{background:var(--bg)}
+.loss{font-variant-numeric:tabular-nums}
+
+/* màu theo mức sai */
+.dot{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:6px}
+.legend{display:flex;gap:4px 14px;flex-wrap:wrap;margin-top:6px;font-size:12px;color:var(--mute)}
+
+/* thống kê */
+.stats{width:100%;border-collapse:collapse;font-size:13px;font-variant-numeric:tabular-nums;margin-top:6px}
+.stats th,.stats td{padding:3px 4px;border-bottom:1px solid var(--line);text-align:right}
+.stats th:first-child,.stats td:first-child{text-align:left}
+.stats th{font-weight:600}
+
+/* ván đã lưu */
+#saved{max-height:260px;overflow-y:auto}
+#saved .it{display:flex;border-bottom:1px solid var(--line)}
+#saved .open{flex:1;min-width:0;text-align:left;border:0;border-radius:0}
+#saved .open:hover{background:var(--bg)}
+#saved .open b{display:block;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#saved .ren,#saved .del{border:0;border-radius:0;color:var(--mute)}
+#saved .ren:hover{color:var(--acc)}
+#saved .del:hover{color:var(--bad)}
