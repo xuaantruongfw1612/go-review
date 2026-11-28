@@ -1,8 +1,7 @@
-:root{--bg:#e9edf0;--ink:#16202a;--mute:#5d6b78;--card:#fff;--acc:#0b7285;--bad:#e0452c;--line:#cbd3da;
-  /* mức sai: vàng, đỏ, tím — khác nhau cả về độ sáng */
-  --good:#2f9e44;--warn:#eda100;--worst:#4a3aa7}
-@media(prefers-color-scheme:dark){:root{--bg:#10161c;--ink:#e6ebef;--mute:#92a0ad;--card:#18212a;--acc:#4cc2d4;--bad:#d84a5f;--line:#2b3744;
-  --good:#69db7c;--warn:#c79500;--worst:#8f80f0}}
+:root{--bg:#e9edf0;--ink:#16202a;--mute:#5d6b78;--card:#fff;--acc:#0b7285;--bad:#e03131;--line:#cbd3da;
+  --good:#2f9e44;--warn:#e0a800;--worst:#7b2cbf}
+@media(prefers-color-scheme:dark){:root{--bg:#10161c;--ink:#e6ebef;--mute:#92a0ad;--card:#18212a;--acc:#4cc2d4;--bad:#ff6b6b;--line:#2b3744;
+  --good:#69db7c;--warn:#ffd43b;--worst:#c77dff}}
 *{box-sizing:border-box}
 body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 system-ui,sans-serif}
 main{max-width:1100px;margin:0 auto;padding:20px;display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:20px}
@@ -18,6 +17,8 @@ button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid 
 .info{margin-top:10px}
 .hint{margin:8px 0 0}
 #board{width:100%;height:auto;display:block;border-radius:4px}
+#board .next-move{fill:none;stroke:#c2410c;stroke-width:3;stroke-dasharray:5 4}
+#board .best-move{fill:none;stroke:#0f766e;stroke-width:3}
 
 /* danh sách nước mất nhiều điểm */
 #list button{display:flex;justify-content:space-between;gap:8px;width:100%;border:0;border-bottom:1px solid var(--line);border-radius:0;text-align:left}
