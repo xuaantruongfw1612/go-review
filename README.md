@@ -1,10 +1,3 @@
-# go-review
-
-```bash
-git clone https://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@github.com/xuaantruongfw1612/go-review.git --depth 1
-```
----
-
 # Phân tích ván cờ vây
  
 Giao diện web phân tích ván cờ bằng KataGo. Máy chủ chỉ dùng thư viện chuẩn của Python.
@@ -29,8 +22,9 @@ go-review/
 │       ├── go.js          # luật bắt quân, đổi toạ độ SGF/GTP
 │       ├── game.js        # dựng thế cờ sau từng nước
 │       ├── analysis.js    # điểm mất, mức sai, thống kê
-│       ├── board-view.js  # vẽ bàn cờ
+│       ├── board-view.js  # vẽ bàn cờ (có lớp lãnh thổ)
 │       ├── graph-view.js  # vẽ đồ thị
+│       ├── sgf-export.js  # xuất kỳ phổ SGF kèm nhận xét
 │       ├── panels.js      # thông tin nước, thống kê, danh sách
 │       ├── saved.js       # danh sách ván đã lưu
 │       └── util.js

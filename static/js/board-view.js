@@ -4,8 +4,9 @@ import { LETTERS, fromGtp } from "./go.js";
 const STARS = { 19: [3, 9, 15], 13: [3, 6, 9], 9: [2, 4, 6] };
 const BROWN = "#5a4520";
 
-// numberMode: "off" | "last10" | "all"
-export function drawBoard(svg, game, t, numberMode = "off") {
+// opts.numbers: "off" | "last10" | "all"; opts.ownership: true/false
+export function drawBoard(svg, game, t, opts = {}) {
+  const { numbers = "off", ownership = false } = opts;
   const { n, pos, nums, moves, res } = game;
   const o = 34, W = 600 - 2 * o, c = W / (n - 1), P = x => o + x * c;
   let s = `<rect width="600" height="600" fill="#d9b36c"/>`;
@@ -28,13 +29,22 @@ export function drawBoard(svg, game, t, numberMode = "off") {
     if (v) s += `<circle cx="${P(i % n)}" cy="${P((i / n) | 0)}" r="${c * .47}" fill="${v === 1 ? "#111" : "#f5f5f0"}" stroke="#111" stroke-width="1"/>`;
   });
 
+  // lãnh thổ: ô vuông đen/trắng, càng to càng chắc chắn; không vẽ lên quân cùng màu chủ vùng
+  const own = ownership && res[t].own;
+  if (own) own.forEach((v, i) => {
+    const a = Math.abs(v) / 100;
+    if (a < 0.1 || b[i] === (v > 0 ? 1 : 2)) return;
+    const h = c * (0.12 + 0.30 * Math.min(1, a)), x = P(i % n), y = P((i / n) | 0);
+    s += `<rect x="${x - h}" y="${y - h}" width="${2 * h}" height="${2 * h}" fill="${v > 0 ? "#111" : "#fff"}" fill-opacity=".8" stroke="#111" stroke-width=".6"/>`;
+  });
+
   // số thứ tự nước đi trên quân; nước vừa đánh tô đỏ
-  const showNum = numberMode !== "off";
+  const showNum = numbers !== "off";
   if (showNum) {
     b.forEach((v, i) => {
       const m = nums[t][i];
       if (!v || !m) return;
-      if (numberMode === "last10" && m <= t - 10) return;
+      if (numbers === "last10" && m <= t - 10) return;
       const fs = c * (m >= 100 ? .34 : m >= 10 ? .42 : .5);
       const fill = m === t ? "#e03131" : v === 1 ? "#f5f5f0" : "#111";
       s += `<text x="${P(i % n)}" y="${P((i / n) | 0)}" text-anchor="middle" dominant-baseline="central" font-size="${fs}" font-weight="600" font-family="system-ui,sans-serif" fill="${fill}">${m}</text>`;

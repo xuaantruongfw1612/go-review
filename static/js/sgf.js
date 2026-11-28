@@ -1,18 +1,24 @@
 // Đọc file SGF: chỉ lấy đường chính, bỏ nhánh phụ
 import { toGtp } from "./go.js";
 
+// Token: "(" ")" ";" hoặc thuộc tính ID[giá trị][giá trị]...
+// Giá trị được đọc trọn vẹn (kể cả "\]"), nên dấu ngoặc trong chú thích không bị tính là nhánh.
+const TOKEN = /\(|\)|;|([A-Za-z]+)((?:\s*\[(?:\\[\s\S]|[^\]\\])*\])+)/g;
+const VALUE = /\[((?:\\[\s\S]|[^\]\\])*)\]/g;
+const values = v => [...v.matchAll(VALUE)].map(m => m[1].replace(/\\([\s\S])/g, "$1"));
+
 export function parseSgf(text, fname = "") {
-  const n = +(/SZ\[(\d+)/.exec(text) || [, 19])[1];
-  const komi = +(/KM\[([-\d.]+)/.exec(text) || [, 6.5])[1];
-  const rules = /RU\[[^\]]*chin/i.test(text) ? "chinese" : "japanese";
+  const toks = [...text.matchAll(TOKEN)];
+  const first = id => { const m = toks.find(t => t[1] === id); return m ? values(m[2])[0] : ""; };
 
-  const init = [];
-  for (const m of text.matchAll(/A([BW])((?:\[[a-z]{2}\])+)/g))
-    for (const c of m[2].matchAll(/\[([a-z]{2})\]/g)) init.push([m[1], toGtp(c[1], n)]);
+  const n = parseInt(first("SZ")) || 19;
+  const km = parseFloat(first("KM"));
+  const komi = isNaN(km) ? 6.5 : km;
+  const rules = /chin/i.test(first("RU")) ? "chinese" : "japanese";
 
-  const moves = [], st = [], cnt = [0];
+  const init = [], moves = [], st = [], cnt = [0];
   let blocked = 0;
-  for (const m of text.matchAll(/\(|\)|;([BW])\[([a-z]{0,2})\]/g)) {
+  for (const m of toks) {
     if (m[0] === "(") {
       const d = st.length;
       cnt[d] = (cnt[d] || 0) + 1;
@@ -22,13 +28,17 @@ export function parseSgf(text, fname = "") {
       if (b) blocked++;
     } else if (m[0] === ")") {
       if (st.pop()) blocked--;
-    } else if (!blocked) moves.push([m[1], toGtp(m[2], n)]);
+    } else if (m[1] && !blocked) {
+      const id = m[1], vs = values(m[2]);
+      if ((id === "B" || id === "W") && /^[a-z]{0,2}$/.test(vs[0])) moves.push([id, toGtp(vs[0], n)]);
+      else if (id === "AB" || id === "AW")
+        for (const c of vs) if (/^[a-z]{2}$/.test(c)) init.push([id[1], toGtp(c, n)]);
+    }
   }
 
   // tên ván: "Đen vs Trắng (ngày)"; nếu SGF không có thì dùng tên file
-  const tag = k => ((new RegExp("(?:^|[^A-Za-z])" + k + "\\[([^\\]]*)").exec(text) || [, ""])[1]).trim();
-  const pb = tag("PB"), pw = tag("PW"), dt = tag("DT");
+  const pb = first("PB").trim(), pw = first("PW").trim(), dt = first("DT").trim();
   let name = pb || pw ? `${pb || "?"} vs ${pw || "?"}` : fname.replace(/\.sgf$/i, "");
   if (dt) name += ` (${dt})`;
-  return { n, komi, rules, moves, init, name };
+  return { n, komi, rules, moves, init, name, meta: { pb, pw, dt } };
 }

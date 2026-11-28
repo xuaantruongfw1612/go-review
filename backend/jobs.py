@@ -42,10 +42,12 @@ def validate(body):
     if not (config.MIN_SIZE <= size <= config.MAX_SIZE) or len(moves) > config.MAX_MOVES:
         raise ValueError("ván cờ quá lớn")
     rules = body.get("rules")
+    raw_meta = body.get("meta") if isinstance(body.get("meta"), dict) else {}
+    meta = {k: str(raw_meta[k])[:config.NAME_MAX] for k in ("pb", "pw", "dt") if raw_meta.get(k)}
     return {"size": size, "komi": komi, "moves": moves, "initialStones": init,
             "rules": rules if rules in ("japanese", "chinese") else "japanese",
             "visits": max(config.VISITS_MIN, min(config.VISITS_MAX, visits)),
-            "name": str(body.get("name") or "")[:config.NAME_MAX]}
+            "name": str(body.get("name") or "")[:config.NAME_MAX], "meta": meta}
 
 
 def submit(req):
@@ -88,7 +90,8 @@ def _run(job, req):
                  "initialStones": req["initialStones"],
                  "rules": req["rules"], "komi": req["komi"],
                  "boardXSize": req["size"], "boardYSize": req["size"],
-                 "analyzeTurns": list(range(n + 1)), "maxVisits": req["visits"]}
+                 "analyzeTurns": list(range(n + 1)), "maxVisits": req["visits"],
+                 "includeOwnership": True}
             p = subprocess.Popen(shlex.split(config.KATAGO), stdin=subprocess.PIPE,
                                  stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, text=True)
             p.stdin.write(json.dumps(q) + "\n")
@@ -100,9 +103,12 @@ def _run(job, req):
                 if "error" in r:
                     raise RuntimeError(r["error"])
                 mi = r.get("moveInfos") or [{}]
-                job["res"][r["turnNumber"]] = {
-                    "wr": r["rootInfo"]["winrate"], "lead": r["rootInfo"]["scoreLead"],
-                    "best": mi[0].get("move")}
+                entry = {"wr": r["rootInfo"]["winrate"], "lead": r["rootInfo"]["scoreLead"],
+                         "best": mi[0].get("move")}
+                own = r.get("ownership")
+                if own:                   # -100..100 (dương = Đen), làm tròn để file nhẹ
+                    entry["own"] = [round(v * 100) for v in own]
+                job["res"][r["turnNumber"]] = entry
             p.wait()
             if len(job["res"]) != n + 1:
                 raise RuntimeError("KataGo trả về thiếu kết quả")

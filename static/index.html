@@ -29,9 +29,12 @@
       <button id="play" aria-pressed="false">▶ Phát</button>
       <label>Tốc độ <select id="speed"><option value="2000">Chậm</option><option value="1000" selected>Vừa</option><option value="400">Nhanh</option></select></label>
       <label>Số thứ tự <select id="numbers"><option value="off">Tắt</option><option value="last10">10 nước gần nhất</option><option value="all">Tất cả</option></select></label>
+      <label><input type="checkbox" id="ownership"> Lãnh thổ</label>
+      <span class="mute" id="ownNote" hidden>Ván này chưa có dữ liệu lãnh thổ, hãy phân tích lại.</span>
+      <button id="export" title="Tải kỳ phổ SGF kèm nhận xét của KataGo">Xuất SGF</button>
     </div>
     <div class="info" id="info"></div>
-    <p class="mute hint">Phím tắt: ← → đi từng nước · Home/End về đầu/cuối · [ ] sai lầm trước/sau · Cách để phát/dừng.</p>
+    <p class="mute hint">Phím tắt: ← → đi từng nước · Home/End về đầu/cuối · [ ] sai lầm trước/sau · Cách để phát/dừng.<br>Lãnh thổ: ô vuông đen/trắng là vùng KataGo cho là của Đen/Trắng, ô càng to càng chắc chắn.</p>
   </div>
 </section>
 <aside>

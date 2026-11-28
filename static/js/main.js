@@ -8,6 +8,7 @@ import { drawBoard } from "./board-view.js";
 import { drawGraph, graphPosition } from "./graph-view.js";
 import { renderInfo, renderLegend, renderStats, renderTopList } from "./panels.js";
 import { initSaved, refreshSaved } from "./saved.js";
+import { toSgf, downloadText, safeName } from "./sgf-export.js";
 
 let S = null;          // ván đang xem (đã có kết quả phân tích)
 let jobToken = 0;      // đổi số này để huỷ vòng chờ kết quả cũ
@@ -30,9 +31,12 @@ function show(game, res) {
 
 function go(t) {
   S.t = Math.max(0, Math.min(S.moves.length, t));
-  drawBoard($("board"), S, S.t, $("numbers").value);
+  drawBoard($("board"), S, S.t, { numbers: $("numbers").value, ownership: $("ownership").checked });
   drawGraph($("graph"), S, S.t);
   renderInfo($("info"), S, S.t);
+  const hasOwn = !!S.res[0].own;           // ván lưu từ bản cũ chưa có dữ liệu lãnh thổ
+  $("ownership").disabled = !hasOwn;
+  $("ownNote").hidden = hasOwn;
   const N = S.moves.length;
   $("home").disabled = $("prev").disabled = S.t === 0;
   $("next").disabled = $("end").disabled = S.t === N;
@@ -96,7 +100,7 @@ $("file").onchange = async e => {
   const name = `${game.name.slice(0, 60)} · ${depth}`;
   try {
     const { id } = await api.analyze({ size: game.n, komi: game.komi, rules: game.rules, name,
-      moves: game.moves, initialStones: game.init, visits: +$("visits").value });
+      moves: game.moves, initialStones: game.init, meta: game.meta, visits: +$("visits").value });
     poll(id, game, token);
   } catch (err) {
     setMsg("Máy chủ từ chối: " + err.message);
@@ -109,7 +113,7 @@ async function openSaved(id) {
   setMsg("Đang mở ván đã lưu…");
   try {
     const d = await api.getGame(id);
-    show(buildGame({ n: d.size, komi: d.komi, rules: d.rules, moves: d.moves, init: d.init, name: d.name }), d.res);
+    show(buildGame({ n: d.size, komi: d.komi, rules: d.rules, moves: d.moves, init: d.init, name: d.name, meta: d.meta }), d.res);
     setMsg(`Đã mở "${d.name}": ${d.moves.length} nước. Bấm vào đồ thị hoặc danh sách để xem từng thế cờ.`);
   } catch (err) {
     setMsg("Không mở được ván này: " + err.message);
@@ -127,6 +131,8 @@ $("nextErr").onclick = () => jump(nextMistake);
 $("play").onclick = togglePlay;
 $("speed").onchange = e => { e.target.blur(); if (playTimer) startPlay(); };
 $("numbers").onchange = e => { e.target.blur(); if (S) go(S.t); };
+$("ownership").onchange = e => { e.target.blur(); if (S) go(S.t); };
+$("export").onclick = () => downloadText(safeName(S.name) + ".sgf", toSgf(S));
 $("graph").onclick = e => { if (S) go(graphPosition(e.currentTarget, e, S.moves.length)); };
 $("list").onclick = e => { const b = e.target.closest("button"); if (b) go(+b.dataset.t); };
 

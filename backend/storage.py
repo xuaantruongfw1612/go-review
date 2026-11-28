@@ -58,7 +58,7 @@ def save(gid, req, res):
     data = {"id": gid, "name": req["name"] or "Ván không tên",
             "created": int(time.time()), "visits": req["visits"],
             "size": req["size"], "komi": req["komi"], "rules": req["rules"],
-            "moves": req["moves"], "init": req["initialStones"], "res": res}
+            "moves": req["moves"], "init": req["initialStones"], "meta": req["meta"], "res": res}
     fp = _fingerprint(req["size"], req["komi"], req["rules"], req["moves"], req["initialStones"])
     with _WRITE_LOCK:
         old = _find_same(fp, req["visits"])

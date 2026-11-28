@@ -2,7 +2,7 @@
 import { play, fromGtp } from "./go.js";
 
 // Trả về ván cờ: pos[t] = bàn cờ sau t nước, nums[t][i] = số thứ tự nước đã đặt quân tại ô i
-export function buildGame({ n, komi, rules, moves, init, name }) {
+export function buildGame({ n, komi, rules, moves, init, name, meta = {} }) {
   let b = Array(n * n).fill(0);
   for (const [c, g] of init) {
     const p = fromGtp(g, n);
@@ -21,5 +21,5 @@ export function buildGame({ n, komi, rules, moves, init, name }) {
     }
     pos.push(b); numsAt.push(nums);
   });
-  return { n, komi, rules, name, moves, init, pos, nums: numsAt, res: null, loss: null, t: 0 };
+  return { n, komi, rules, name, meta, moves, init, pos, nums: numsAt, res: null, loss: null, t: 0 };
 }
