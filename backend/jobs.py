@@ -1,8 +1,11 @@
 """Phân tích bằng KataGo: kiểm tra yêu cầu, chạy từng ván một, theo dõi tiến độ."""
 import json
 import math
+import os
 import shlex
+import signal
 import subprocess
+import tempfile
 import threading
 import time
 import uuid
@@ -39,7 +42,8 @@ def validate(body):
         raise ValueError("danh sách nước đi không hợp lệ")
     if not moves:
         raise ValueError("ván cờ không có nước đi")
-    if not (config.MIN_SIZE <= size <= config.MAX_SIZE) or len(moves) > config.MAX_MOVES:
+    if (not (config.MIN_SIZE <= size <= config.MAX_SIZE) or len(moves) > config.MAX_MOVES
+            or len(init) > size * size):
         raise ValueError("ván cờ quá lớn")
     rules = body.get("rules")
     raw_meta = body.get("meta") if isinstance(body.get("meta"), dict) else {}
@@ -56,6 +60,9 @@ def submit(req):
     job = {"id": jid, "state": "queued", "res": {}, "error": None,
            "total": len(req["moves"]) + 1, "created": time.time()}
     with _JOBS_LOCK:
+        pending = sum(j["state"] in ("queued", "running") for j in _JOBS.values())
+        if pending >= config.MAX_PENDING:
+            raise ValueError("đang có quá nhiều ván chờ phân tích, hãy thử lại sau")
         _prune()
         _JOBS[jid] = job
     threading.Thread(target=_run, args=(job, req), daemon=True).start()
@@ -65,7 +72,7 @@ def submit(req):
 def _prune():
     if len(_JOBS) < _MAX_KEPT:
         return
-    done = sorted((j for j in _JOBS.values() if j["state"] in ("done", "error")),
+    done = sorted((j for j in _JOBS.values() if j["state"] in ("done", "error", "cancelled")),
                   key=lambda j: j["created"])
     for j in done[:len(_JOBS) - _MAX_KEPT + 1]:
         _JOBS.pop(j["id"], None)
@@ -81,27 +88,92 @@ def status(jid):
             "res": res, "error": j["error"]}
 
 
+def cancel(jid):
+    """Huỷ ván đang chờ hoặc đang chạy. Trả về False nếu không có job này."""
+    with _JOBS_LOCK:
+        job = _JOBS.get(jid)
+        if not job:
+            return False
+        if job["state"] in ("queued", "running"):
+            job["state"] = "cancelled"
+            if job.get("kill"):
+                job["kill"]()
+    return True
+
+
 def _run(job, req):
     with _RUN_LOCK:
-        job["state"] = "running"
+        with _JOBS_LOCK:
+            if job["state"] == "cancelled":
+                return
+            job["state"] = "running"
         try:
-            n = len(req["moves"])
-            q = {"id": job["id"], "moves": req["moves"],
-                 "initialStones": req["initialStones"],
-                 "rules": req["rules"], "komi": req["komi"],
-                 "boardXSize": req["size"], "boardYSize": req["size"],
-                 "analyzeTurns": list(range(n + 1)), "maxVisits": req["visits"],
-                 "includeOwnership": True}
-            p = subprocess.Popen(shlex.split(config.KATAGO), stdin=subprocess.PIPE,
-                                 stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, text=True)
+            _analyze(job, req)
+            with _JOBS_LOCK:
+                if job["state"] == "cancelled":
+                    return
+            try:                          # lưu trước khi báo "done" để danh sách luôn có ván mới
+                storage.save(job["id"], req, [job["res"][k] for k in sorted(job["res"])])
+            except OSError:
+                pass                      # lưu lỗi thì vẫn trả kết quả bình thường
+            job["state"] = "done"
+        except Exception as e:
+            with _JOBS_LOCK:
+                if job["state"] != "cancelled":
+                    job["state"], job["error"] = "error", str(e)
+
+
+def _analyze(job, req):
+    """Chạy KataGo cho một ván; kết quả ghi dần vào job["res"]."""
+    n = len(req["moves"])
+    q = {"id": job["id"], "moves": req["moves"], "initialStones": req["initialStones"],
+         "rules": req["rules"], "komi": req["komi"],
+         "boardXSize": req["size"], "boardYSize": req["size"],
+         "analyzeTurns": list(range(n + 1)), "maxVisits": req["visits"],
+         "includeOwnership": True}
+    timed_out = threading.Event()
+
+    # stderr ghi ra file tạm (không bị đầy ống) để còn biết vì sao KataGo lỗi
+    with tempfile.TemporaryFile() as err:
+        # phiên riêng để kill được cả KataGo, không chỉ script bọc ngoài
+        p = subprocess.Popen(shlex.split(config.KATAGO), stdin=subprocess.PIPE,
+                             stdout=subprocess.PIPE, stderr=err, text=True,
+                             start_new_session=True)
+
+        def kill():
+            try:
+                os.killpg(p.pid, signal.SIGKILL)
+            except (ProcessLookupError, PermissionError):
+                pass
+
+        def expire():
+            timed_out.set()
+            kill()
+
+        def watchdog():
+            t = threading.Timer(config.IDLE_TIMEOUT, expire)
+            t.daemon = True
+            t.start()
+            return t
+
+        timer = watchdog()
+        try:
+            with _JOBS_LOCK:
+                job["kill"] = kill
+                if job["state"] == "cancelled":
+                    return
             p.stdin.write(json.dumps(q) + "\n")
             p.stdin.close()              # KataGo tự thoát sau khi trả hết kết quả
             for line in p.stdout:
+                timer.cancel()
+                timer = watchdog()
                 if not line.startswith("{"):
                     continue
                 r = json.loads(line)
                 if "error" in r:
                     raise RuntimeError(r["error"])
+                if "rootInfo" not in r:  # ví dụ dòng chỉ chứa "warning"
+                    continue
                 mi = r.get("moveInfos") or [{}]
                 entry = {"wr": r["rootInfo"]["winrate"], "lead": r["rootInfo"]["scoreLead"],
                          "best": mi[0].get("move")}
@@ -112,10 +184,20 @@ def _run(job, req):
             p.wait()
             if len(job["res"]) != n + 1:
                 raise RuntimeError("KataGo trả về thiếu kết quả")
-            try:                          # lưu trước khi báo "done" để danh sách luôn có ván mới
-                storage.save(job["id"], req, [job["res"][k] for k in sorted(job["res"])])
-            except OSError:
-                pass                      # lưu lỗi thì vẫn trả kết quả bình thường
-            job["state"] = "done"
         except Exception as e:
-            job["state"], job["error"] = "error", str(e)
+            kill()
+            p.wait()
+            if timed_out.is_set():
+                raise RuntimeError("KataGo không phản hồi, đã dừng")
+            err.seek(0, os.SEEK_END)
+            err.seek(max(0, err.tell() - 2000))
+            tail = err.read().decode("utf-8", "replace").strip().splitlines()[-3:]
+            raise RuntimeError(f"{e}" + (" | KataGo: " + " / ".join(tail) if tail else ""))
+        finally:
+            timer.cancel()
+            with _JOBS_LOCK:
+                job.pop("kill", None)
+            if p.poll() is None:
+                kill()
+                p.wait()
+            p.stdout.close()

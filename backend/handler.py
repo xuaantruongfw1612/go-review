@@ -35,16 +35,32 @@ class Handler(BaseHTTPRequestHandler):
 
     def _read_json(self):
         length = int(self.headers.get("Content-Length") or 0)
-        if length > MAX_BODY:
-            raise ValueError("dữ liệu quá lớn")
+        if not 0 <= length <= MAX_BODY:
+            raise ValueError("kích thước dữ liệu không hợp lệ")
         raw = self.rfile.read(length) if length else b""
         try:
             return json.loads(raw) if raw else {}
         except ValueError:               # gồm cả JSONDecodeError và UnicodeDecodeError
             raise ValueError("dữ liệu gửi lên không phải JSON hợp lệ")
 
+    # ---- chặn trang web khác gọi vào ----
+    def _trusted(self):
+        """Host phải là máy nội bộ; Origin (nếu có) phải trùng Host."""
+        host = self.headers.get("Host") or ""
+        try:
+            name = urlparse("//" + host).hostname
+        except ValueError:
+            name = None
+        origin = self.headers.get("Origin")
+        if name in config.ALLOWED_HOSTS and (origin is None or origin == "http://" + host):
+            return True
+        self._json(403, {"error": "yêu cầu bị từ chối"})
+        return False
+
     # ---- GET ----
     def do_GET(self):
+        if not self._trusted():
+            return
         u = urlparse(self.path)
         gid = (parse_qs(u.query).get("id") or [""])[0]
         if u.path == "/status":
@@ -73,10 +89,12 @@ class Handler(BaseHTTPRequestHandler):
 
     # ---- POST ----
     def do_POST(self):
+        if not self._trusted():
+            return
         u = urlparse(self.path)
         gid = (parse_qs(u.query).get("id") or [""])[0]
         route = {"/analyze": self._analyze, "/delete": self._delete,
-                 "/rename": self._rename}.get(u.path)
+                 "/rename": self._rename, "/cancel": self._cancel}.get(u.path)
         if route is None:
             return self._json(404, {"error": "không tìm thấy"})
         try:
@@ -86,6 +104,11 @@ class Handler(BaseHTTPRequestHandler):
 
     def _analyze(self, body, _gid):
         self._json(200, {"id": jobs.submit(jobs.validate(body))})
+
+    def _cancel(self, _body, gid):
+        if not jobs.cancel(gid):
+            return self._json(404, {"error": "không tìm thấy"})
+        self._json(200, {"ok": True})
 
     def _delete(self, _body, gid):
         if not storage.valid_id(gid):

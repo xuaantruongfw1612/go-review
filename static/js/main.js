@@ -14,6 +14,7 @@ import { toPdf } from "./kifu-pdf.js";
 let S = null;          // ván đang xem (đã có kết quả phân tích)
 let jobToken = 0;      // đổi số này để huỷ vòng chờ kết quả cũ
 let playTimer = null;
+let watching = null;   // id ván đang chờ phân tích
 
 const setMsg = t => { $("msg").textContent = t; };
 const sleep = ms => new Promise(r => setTimeout(r, ms));
@@ -82,8 +83,10 @@ async function poll(id, game, token) {
     let j;
     try { j = await api.status(id); } catch (e) { setMsg("Lỗi: " + e.message); return; }
     if (token !== jobToken) return;
+    if (j.state === "cancelled") { setMsg("Đã huỷ phân tích."); return; }
     if (j.state === "error") { setMsg("Lỗi: " + j.error); return; }
     if (j.state === "done") {
+      watching = null;
       show(game, j.res);
       setMsg(`Xong: ${game.moves.length} nước. Bấm vào đồ thị hoặc danh sách để xem từng thế cờ.`);
       refreshSaved();
@@ -100,6 +103,10 @@ $("file").onchange = async e => {
   e.target.value = "";                     // cho phép chọn lại đúng file đó lần sau
   const token = ++jobToken;
   stopPlay();
+  if (watching) {                          // chọn file mới thì dừng ván đang phân tích dở
+    api.cancel(watching).catch(() => {});
+    watching = null;
+  }
   const game = buildGame(parseSgf(await f.text(), f.name));
   if (!game.moves.length) { setMsg("File SGF này không có nước đi nào."); return; }
   setMsg("Đang gửi ván cờ…");
@@ -109,21 +116,29 @@ $("file").onchange = async e => {
   try {
     const { id } = await api.analyze({ size: game.n, komi: game.komi, rules: game.rules, name,
       moves: game.moves, initialStones: game.init, meta: game.meta, visits: +$("visits").value });
+    if (token !== jobToken) {              // đã chuyển sang việc khác trong lúc gửi
+      api.cancel(id).catch(() => {});
+      return;
+    }
+    watching = id;
     poll(id, game, token);
   } catch (err) {
-    setMsg("Máy chủ từ chối: " + err.message);
+    if (token === jobToken) setMsg("Máy chủ từ chối: " + err.message);
   }
 };
 
 // ---- mở ván đã lưu ----
 async function openSaved(id) {
-  jobToken++;
+  const token = ++jobToken;
+  watching = null;                         // ván đang phân tích vẫn chạy nền và được lưu
   setMsg("Đang mở ván đã lưu…");
   try {
     const d = await api.getGame(id);
+    if (token !== jobToken) return;        // người dùng đã bấm ván khác
     show(buildGame({ n: d.size, komi: d.komi, rules: d.rules, moves: d.moves, init: d.init, name: d.name, meta: d.meta }), d.res);
     setMsg(`Đã mở "${d.name}": ${d.moves.length} nước. Bấm vào đồ thị hoặc danh sách để xem từng thế cờ.`);
   } catch (err) {
+    if (token !== jobToken) return;
     setMsg("Không mở được ván này: " + err.message);
     refreshSaved();
   }

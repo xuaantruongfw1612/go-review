@@ -78,7 +78,7 @@ def list_games():
                 d = json.load(f)
             out.append({"id": d["id"], "name": d["name"], "created": d["created"],
                         "visits": d["visits"], "size": d["size"], "moves": len(d["moves"])})
-        except (OSError, ValueError, KeyError):
+        except (OSError, ValueError, KeyError, TypeError):
             continue                     # bỏ qua file hỏng
     out.sort(key=lambda x: x["created"], reverse=True)
     return out

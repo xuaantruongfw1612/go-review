@@ -49,4 +49,9 @@ hoặc đặt biến môi trường `KATAGO_CMD`.
 ## Mức sai (theo điểm mất của một nước)
  
 Tốt: dưới 1 · Nước tồi: 1 đến 3 · Sai lầm: 3 đến 6 · Sai lầm lớn: từ 6.
-Chỉnh ngưỡng trong `static/js/analysis.js`.
+Chỉnh ngưỡng trong `static/js/analysis.js`, chỉnh màu trong `static/css/style.css`.
+
+## Cấu hình thêm
+
+KataGo im lặng quá 600 giây thì bị dừng (đổi bằng `GOREVIEW_IDLE_TIMEOUT`). Máy chủ chỉ nhận
+yêu cầu có Host là `127.0.0.1`, `localhost` hoặc `::1` (xem `backend/config.py`).

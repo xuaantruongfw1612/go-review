@@ -7,13 +7,21 @@ const TOKEN = /\(|\)|;|([A-Za-z]+)((?:\s*\[(?:\\[\s\S]|[^\]\\])*\])+)/g;
 const VALUE = /\[((?:\\[\s\S]|[^\]\\])*)\]/g;
 const values = v => [...v.matchAll(VALUE)].map(m => m[1].replace(/\\([\s\S])/g, "$1"));
 
+// Một số máy chủ ghi komi nhân 100, có khi tính bằng "tử" (375 = 3,75 tử = 7,5 điểm)
+function readKomi(text) {
+  let k = parseFloat(text);
+  if (isNaN(k)) return 6.5;
+  if (Math.abs(k) >= 100) k /= 100;
+  if (Math.abs(k % 1) === 0.25 || Math.abs(k % 1) === 0.75) k *= 2;
+  return k;
+}
+
 export function parseSgf(text, fname = "") {
   const toks = [...text.matchAll(TOKEN)];
   const first = id => { const m = toks.find(t => t[1] === id); return m ? values(m[2])[0] : ""; };
 
   const n = parseInt(first("SZ")) || 19;
-  const km = parseFloat(first("KM"));
-  const komi = isNaN(km) ? 6.5 : km;
+  const komi = readKomi(first("KM"));
   const rules = /chin/i.test(first("RU")) ? "chinese" : "japanese";
 
   const init = [], moves = [], st = [], cnt = [0];
