@@ -8,6 +8,7 @@ KATAGO = os.environ.get("KATAGO_CMD", "/home/ubuntu/katago-run.sh")
 
 HOST = "127.0.0.1"                       # chỉ nghe nội bộ, truy cập qua SSH tunnel
 PORT = int(os.environ.get("GOREVIEW_PORT", "8080"))
+PORT_TRIES = int(os.environ.get("GOREVIEW_PORT_TRIES", "20"))   # cổng bận thì thử cổng kế tiếp, tối đa chừng này cổng
 
 STATIC_DIR = os.path.join(ROOT, "static")
 SAVE_DIR = os.path.join(ROOT, "saved")
