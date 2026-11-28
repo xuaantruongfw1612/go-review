@@ -1,34 +1,22 @@
-#!/usr/bin/env python3
-"""Máy chủ phân tích ván cờ vây. Chạy: python3 server.py
-Chỉ lắng nghe 127.0.0.1 (truy cập qua SSH tunnel). Xem README.md."""
-import errno
-from http.server import ThreadingHTTPServer
+"""Cấu hình chung. Có thể ghi đè bằng biến môi trường khi cần."""
+import os
 
-from backend import config, storage
-from backend.handler import Handler
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
-PORT_TRIES = 20                          # số cổng thử tối đa, tính từ config.PORT
+# Lệnh chạy KataGo (script đã giới hạn 2 nhân + nice)
+KATAGO = os.environ.get("KATAGO_CMD", "/home/ubuntu/katago-run.sh")
 
+HOST = "127.0.0.1"                       # chỉ nghe nội bộ, truy cập qua SSH tunnel
+PORT = int(os.environ.get("GOREVIEW_PORT", "8080"))
 
-def open_server():
-    """Mở máy chủ ở config.PORT; cổng đang bị chiếm thì thử cổng kế tiếp."""
-    last = config.PORT + PORT_TRIES - 1
-    for port in range(config.PORT, last + 1):
-        try:
-            return ThreadingHTTPServer((config.HOST, port), Handler)
-        except OSError as e:
-            if e.errno != errno.EADDRINUSE:
-                raise
-            print(f"Cổng {port} đang được dùng", flush=True)
-    raise SystemExit(f"Không còn cổng trống từ {config.PORT} đến {last}")
+STATIC_DIR = os.path.join(ROOT, "static")
+SAVE_DIR = os.path.join(ROOT, "saved")
 
-
-def main():
-    storage.init()
-    server = open_server()
-    print(f"Mở http://{config.HOST}:{server.server_port} (qua SSH tunnel)", flush=True)
-    server.serve_forever()
-
-
-if __name__ == "__main__":
-    main()
+MIN_SIZE, MAX_SIZE = 5, 19
+MAX_MOVES = 400
+VISITS_MIN, VISITS_MAX, VISITS_DEFAULT = 10, 200, 50
+NAME_MAX = 80
+MAX_PENDING = 5                          # số ván tối đa đang chạy + đang chờ
+# KataGo im lặng quá lâu (giây) thì coi như treo
+IDLE_TIMEOUT = int(os.environ.get("GOREVIEW_IDLE_TIMEOUT", "600"))
+ALLOWED_HOSTS = {"127.0.0.1", "localhost", "::1"}   # tên máy chấp nhận trong header Host
