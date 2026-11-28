@@ -32,7 +32,7 @@ def validate(body):
         size = int(body["size"])
         komi = float(body.get("komi", 6.5))
         visits = int(body.get("visits", config.VISITS_DEFAULT))
-    except (KeyError, TypeError, ValueError):
+    except (KeyError, TypeError, ValueError, OverflowError):
         raise ValueError("yêu cầu không hợp lệ")
     if not math.isfinite(komi) or abs(komi) > 150:
         raise ValueError("komi không hợp lệ")
@@ -130,7 +130,9 @@ def _analyze(job, req):
          "rules": req["rules"], "komi": req["komi"],
          "boardXSize": req["size"], "boardYSize": req["size"],
          "analyzeTurns": list(range(n + 1)), "maxVisits": req["visits"],
-         "includeOwnership": True}
+         "includeOwnership": True,
+         # giao diện coi winrate/scoreLead/ownership là của Đen, không phụ thuộc file cfg
+         "overrideSettings": {"reportAnalysisWinratesAs": "BLACK"}}
     timed_out = threading.Event()
 
     # stderr ghi ra file tạm (không bị đầy ống) để còn biết vì sao KataGo lỗi

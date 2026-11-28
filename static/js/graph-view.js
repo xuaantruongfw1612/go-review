@@ -19,9 +19,9 @@ export function drawGraph(svg, game, t) {
 
   svg.innerHTML =
     `<path d="M0 70H600" style="stroke:var(--line)"/>` +
-    `<polyline fill="none" style="stroke:var(--acc)" stroke-width="2" points="${pts}"/>` +
+    `<polyline fill="none" style="stroke:var(--mute)" stroke-width="1.5" points="${pts}"/>` +
     dots +
-    `<path d="M${gx(t)} 0V140" style="stroke:var(--bad)" stroke-width="2"/>`;
+    `<path d="M${gx(t)} 0V140" style="stroke:var(--ink)" stroke-width="2"/>`;
 }
 
 // Bấm vào đồ thị -> số nước tương ứng

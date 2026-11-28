@@ -78,10 +78,24 @@ function setFocus(on) {
 }
 
 // ---- phân tích file mới ----
+const MAX_FAILS = 200;                     // khoảng 10 phút mất kết nối
 async function poll(id, game, token) {
+  let fails = 0;
   while (token === jobToken) {
     let j;
-    try { j = await api.status(id); } catch (e) { setMsg("Lỗi: " + e.message); return; }
+    try { j = await api.status(id); fails = 0; }
+    catch (e) {
+      if (token !== jobToken) return;
+      // fetch ném TypeError khi mất kết nối; lỗi do máy chủ trả về thì dừng luôn
+      if (e instanceof TypeError && ++fails <= MAX_FAILS) {
+        setMsg("Mất kết nối, đang thử lại…");
+        await sleep(3000);
+        continue;
+      }
+      watching = null;                     // bỏ theo dõi để chọn file mới không huỷ nhầm ván này
+      setMsg("Lỗi: " + e.message);
+      return;
+    }
     if (token !== jobToken) return;
     if (j.state === "cancelled") { setMsg("Đã huỷ phân tích."); return; }
     if (j.state === "error") { setMsg("Lỗi: " + j.error); return; }

@@ -3,6 +3,7 @@ import { LETTERS, fromGtp } from "./go.js";
 
 const STARS = { 19: [3, 9, 15], 13: [3, 6, 9], 9: [2, 4, 6] };
 const BROWN = "#5a4520";
+const AI_BLUE = "#0047c2";
 
 // opts.numbers: "off" | "last10" | "all"; opts.ownership: true/false
 export function drawBoard(svg, game, t, opts = {}) {
@@ -46,18 +47,27 @@ export function drawBoard(svg, game, t, opts = {}) {
       if (!v || !m) return;
       if (numbers === "last10" && m <= t - 10) return;
       const fs = c * (m >= 100 ? .34 : m >= 10 ? .42 : .5);
-      const fill = m === t ? "#e03131" : v === 1 ? "#f5f5f0" : "#111";
+      // nước vừa đánh: vàng trên quân đen, xanh dương trên quân trắng
+      const fill = m === t ? (v === 1 ? "#ffd400" : AI_BLUE) : v === 1 ? "#f5f5f0" : "#111";
       s += `<text x="${P(i % n)}" y="${P((i / n) | 0)}" text-anchor="middle" dominant-baseline="central" font-size="${fs}" font-weight="600" font-family="system-ui,sans-serif" fill="${fill}">${m}</text>`;
     });
   }
 
-  const ring = (p, col, dash) => p
-    ? `<circle cx="${P(p[0])}" cy="${P(p[1])}" r="${c * .34}" fill="none" stroke="${col}" stroke-width="3" ${dash ? 'stroke-dasharray="4 3"' : ""}/>`
-    : "";
-  if (!showNum && t > 0) s += ring(fromGtp(moves[t - 1][1], n), "#888", false);
+  // vòng tròn có viền trắng bên dưới để nổi trên nền gỗ và trên quân
+  const ring = (p, col, r, dash) => {
+    if (!p) return "";
+    const at = `cx="${P(p[0])}" cy="${P(p[1])}" r="${c * r}" fill="none"`;
+    return `<circle ${at} stroke="#fff" stroke-width="6"/>`
+      + `<circle ${at} stroke="${col}" stroke-width="3" ${dash ? 'stroke-dasharray="5 4"' : ""}/>`;
+  };
+  const last = !showNum && t > 0 ? fromGtp(moves[t - 1][1], n) : null;
+  if (last) {                                   // chấm đánh dấu nước vừa đánh
+    const v = b[last[1] * n + last[0]];
+    if (v) s += `<circle cx="${P(last[0])}" cy="${P(last[1])}" r="${c * .16}" fill="${v === 1 ? "#fff" : "#111"}"/>`;
+  }
   if (t < moves.length) {
-    s += ring(fromGtp(moves[t][1], n), "#e8590c", true);
-    s += ring(fromGtp(res[t].best, n), "#0b7285", false);
+    s += ring(fromGtp(moves[t][1], n), "#111", .43, true);
+    s += ring(fromGtp(res[t].best, n), AI_BLUE, .29, false);   // nhỏ hơn: trùng nhau vẫn thấy cả hai
   }
   svg.innerHTML = s;
 }

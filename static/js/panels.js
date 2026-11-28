@@ -11,8 +11,8 @@ export function renderInfo(el, game, t) {
   let h = `Nước ${t}/${moves.length} · ${who} hơn ${f1(Math.abs(r.lead))} điểm · Đen thắng ${(r.wr * 100).toFixed(0)}%`;
   if (t < moves.length) {
     const lv = levelOf(loss[t]);
-    h += `<br><span class="mute">Xanh: AI gợi ý ${esc(r.best || "pass")}. Cam nét đứt: nước đã đánh ${esc(moves[t][1])} `
-      + `(${SIDE[moves[t][0]]}, mất ${f1(loss[t])} điểm) · <b style="color:${lv.css}">${lv.label}</b></span>`;
+    h += `<br><span class="mute">Vòng xanh dương liền: AI gợi ý ${esc(r.best || "pass")}. Vòng đen nét đứt: nước đã đánh ${esc(moves[t][1])} `
+      + `(${SIDE[moves[t][0]]}, mất ${f1(loss[t])} điểm) · ${lv.min ? dot(lv.css) : ""}<b>${lv.label}</b></span>`;
   }
   el.innerHTML = h;
 }
@@ -27,7 +27,7 @@ export function renderTopList(el, game) {
     ? top.map(([l, i]) => {
         const lv = levelOf(l);
         return `<button data-t="${i}"><span>${dot(lv.css)}Nước ${i + 1} (${SIDE[game.moves[i][0]]}) ${esc(game.moves[i][1])}</span>`
-          + `<span class="loss" style="color:${lv.css}">-${f1(l)}</span></button>`;
+          + `<span class="loss">-${f1(l)}</span></button>`;
       }).join("")
     : '<p class="mute">Không có nước nào mất từ 1 điểm trở lên.</p>';
 }
