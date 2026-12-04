@@ -142,12 +142,14 @@ async function poll(id, game, token, resumeWarning = "") {
 let selectedFile = null;
 $("file").onchange = e => {
   selectedFile = e.target.files[0] || null;
+  $("fileName").textContent = selectedFile?.name || "Chưa chọn file";
   $("confirmFile").hidden = $("cancelFile").hidden = !selectedFile;
   if (selectedFile) setMsg(`Đã chọn "${selectedFile.name}". Xác nhận để bắt đầu phân tích.`);
 };
 $("cancelFile").onclick = () => {
   selectedFile = null;
   $("file").value = "";
+  $("fileName").textContent = "Chưa chọn file";
   $("confirmFile").hidden = $("cancelFile").hidden = true;
   setMsg("Đã huỷ chọn file.");
 };
