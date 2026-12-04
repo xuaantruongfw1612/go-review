@@ -53,6 +53,7 @@ button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid 
 #viewer>.ctl{width:100%}
 #viewer .ctl{gap:4px}
 #viewer button,#viewer select{min-height:36px;padding:4px 6px;font-size:13.5px}
+#home,#prev,#next,#end{flex:1 1 64px;min-width:64px}
 #focusExit{display:none}
 
 /* Thông tin, thống kê và danh sách phân tích */
