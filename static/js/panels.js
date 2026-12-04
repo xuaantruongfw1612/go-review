@@ -8,10 +8,10 @@ const dot = css => `<span class="dot" style="background:${css}"></span>`;
 export function renderInfo(el, game, t) {
   const { res, moves, loss } = game, r = res[t];
   const who = r.lead >= 0 ? "Đen" : "Trắng";
-  let h = `Nước ${t}/${moves.length} · ${who} hơn ${f1(Math.abs(r.lead))} điểm · Đen thắng ${(r.wr * 100).toFixed(0)}%`;
+  let h = `<span class="scoreline">Nước ${t}/${moves.length} · ${who} hơn ${f1(Math.abs(r.lead))} điểm · Đen thắng ${(r.wr * 100).toFixed(0)}%</span>`;
   if (t < moves.length) {
     const lv = levelOf(loss[t]);
-    h += `<br><span class="mute">Vòng xanh dương liền: AI gợi ý ${esc(r.best || "pass")}. Vòng đen nét đứt: nước đã đánh ${esc(moves[t][1])} `
+    h += `<span class="mute">Vòng xanh dương liền: AI gợi ý ${esc(r.best || "pass")}. Vòng đen nét đứt: nước đã đánh ${esc(moves[t][1])} `
       + `(${SIDE[moves[t][0]]}, mất ${f1(loss[t])} điểm) · ${lv.min ? dot(lv.css) : ""}<b>${lv.label}</b></span>`;
   }
   el.innerHTML = h;

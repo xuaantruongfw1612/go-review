@@ -18,7 +18,7 @@ export function drawBoard(svg, game, t, opts = {}) {
     s += `<circle cx="${P(a)}" cy="${P(b)}" r="3.5" fill="${BROWN}"/>`;
 
   // toạ độ: chữ cái (trên/dưới), số (trái/phải)
-  const label = (x, y, txt) => `<text x="${x}" y="${y}" text-anchor="middle" dominant-baseline="central" font-size="12" font-family="system-ui,sans-serif" fill="${BROWN}">${txt}</text>`;
+  const label = (x, y, txt) => `<text x="${x}" y="${y}" text-anchor="middle" dominant-baseline="central" font-size="13" font-family="system-ui,sans-serif" fill="${BROWN}">${txt}</text>`;
   for (let i = 0; i < n; i++) {
     s += label(P(i), o - 22, LETTERS[i]) + label(P(i), o + W + 22, LETTERS[i]);
     s += label(o - 22, P(i), n - i) + label(o + W + 22, P(i), n - i);
@@ -45,7 +45,7 @@ export function drawBoard(svg, game, t, opts = {}) {
       const m = nums[t][i];
       if (!v || !m) return;
       if (numbers === "last10" && m <= t - 10) return;
-      const fs = c * (m >= 100 ? .34 : m >= 10 ? .42 : .5);
+      const fs = Math.max(13, c * (m >= 100 ? .34 : m >= 10 ? .42 : .5));
       // nước vừa đánh: vàng trên quân đen, cam trên quân trắng
       const fill = m === t ? (v === 1 ? "#ffd400" : "#c2410c") : v === 1 ? "#f5f5f0" : "#111";
       s += `<text x="${P(i % n)}" y="${P((i / n) | 0)}" text-anchor="middle" dominant-baseline="central" font-size="${fs}" font-weight="600" font-family="system-ui,sans-serif" fill="${fill}">${m}</text>`;
