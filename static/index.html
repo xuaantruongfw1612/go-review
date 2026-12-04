@@ -9,7 +9,7 @@
   <p class="mute" id="msg">Chọn file SGF để KataGo trên Oracle phân tích từng nước.</p>
   <div class="card row">
     <input type="file" id="file" accept=".sgf">
-    <button id="confirmFile" type="button" hidden>Xác nhận và phân tích</button>
+    <button id="confirmFile" type="button" hidden>Phân tích</button>
     <button id="cancelFile" type="button" hidden>Huỷ</button>
     <button id="stopAnalysis" type="button" hidden>Dừng phân tích</button>
     <label>Độ sâu <select id="visits"><option value="30">Nhanh (30)</option><option value="50" selected>Vừa (50)</option><option value="100">Kỹ (100)</option></select></label>
@@ -38,30 +38,36 @@
       <label>Số thứ tự <select id="numbers"><option value="off">Tắt</option><option value="last10">10 nước gần nhất</option><option value="all">Tất cả</option></select></label>
       <label><input type="checkbox" id="ownership"> Lãnh thổ</label>
       <span class="mute" id="ownNote" hidden>Ván này chưa có dữ liệu lãnh thổ, hãy phân tích lại.</span>
-      <button id="export" title="Tải kỳ phổ SGF kèm nhận xét của KataGo">Xuất SGF</button>
     </div>
-    <div class="row ctl">
-      <label>Nước mỗi hình <select id="perDiagram"><option value="50" selected>50</option><option value="100">100</option><option value="0">Cả ván</option></select></label>
-      <button id="exportPdf" title="Tải kỳ phổ dạng PDF để in">Xuất PDF</button>
-    </div>
-    <div class="info" id="info"></div>
-    <p class="mute hint">Phím tắt: ← → đi từng nước · Home/End về đầu/cuối · [ ] sai lầm trước/sau · Cách để phát/dừng · F tập trung · Esc thoát.<br>Lãnh thổ: ô vuông đen/trắng là vùng KataGo cho là của Đen/Trắng, ô càng to càng chắc chắn.</p>
   </div>
 </section>
 <aside>
+  <details class="card" id="infoCard" hidden open>
+    <summary><strong>Thông tin nước đi</strong></summary>
+    <div class="info" id="info"></div>
+    <p class="mute hint">Phím tắt: ← → đi từng nước · Home/End về đầu/cuối · [ ] sai lầm trước/sau · Cách để phát/dừng · F tập trung · Esc thoát.<br>Lãnh thổ: ô vuông đen/trắng là vùng KataGo cho là của Đen/Trắng, ô càng to càng chắc chắn.</p>
+  </details>
+  <details class="card" id="exportCard" hidden open>
+    <summary><strong>Xuất ván cờ</strong></summary>
+    <div class="row ctl">
+      <button id="export" title="Tải kỳ phổ SGF kèm nhận xét của KataGo">Xuất SGF</button>
+      <label>Nước mỗi hình <select id="perDiagram"><option value="50" selected>50</option><option value="100">100</option><option value="0">Cả ván</option></select></label>
+      <button id="exportPdf" title="Tải kỳ phổ dạng PDF để in">Xuất PDF</button>
+    </div>
+  </details>
   <div class="card" id="graphCard" hidden>
     <div class="mute">Chênh lệch điểm (trên: Đen hơn, dưới: Trắng hơn). Chấm màu là nước đi bị mất điểm.</div>
     <svg id="graph" viewBox="0 0 600 140" style="width:100%;cursor:pointer"></svg>
     <div class="legend" id="legend"></div>
   </div>
-  <div class="card" id="statsCard" hidden>
-    <strong>Thống kê hai bên</strong>
+  <details class="card" id="statsCard" hidden open>
+    <summary><strong>Thống kê hai bên</strong></summary>
     <div id="stats"></div>
-  </div>
-  <div class="card" id="listCard" hidden>
-    <strong>Những nước mất nhiều điểm nhất</strong>
+  </details>
+  <details class="card" id="listCard" hidden open>
+    <summary><strong>Những nước mất nhiều điểm nhất</strong></summary>
     <div id="list"></div>
-  </div>
+  </details>
 </aside>
 </main>
 <div id="dim" hidden></div>

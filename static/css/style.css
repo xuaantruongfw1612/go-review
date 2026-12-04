@@ -45,6 +45,7 @@ button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid 
 #saved .ren:hover{color:var(--acc)}
 #saved .del:hover{color:var(--bad)}
 summary{cursor:pointer}
+details.card[open]>summary{margin-bottom:8px}
 #savedBox[open] summary{margin-bottom:6px}
 
 /* chế độ tập trung: phủ mờ cả trang, đưa bàn cờ ra giữa */
