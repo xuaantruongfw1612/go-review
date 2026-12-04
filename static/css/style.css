@@ -47,9 +47,9 @@ button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid 
 #exportCard .export-controls select{max-width:120px}
 
 /* Bàn cờ và điều khiển */
-.board-column{display:flex;justify-content:center;align-items:flex-start;min-width:0;min-height:0}
-#viewer{display:flex;flex-direction:column;align-items:center;gap:2px;width:100%;min-width:0;min-height:0;padding:10px}
-#stage{display:flex;flex-direction:column;align-items:center;width:100%;max-height:calc(100vh - 120px);min-height:0}
+.board-column{display:flex;justify-content:center;align-items:stretch;min-width:0;min-height:0}
+#viewer{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;width:100%;height:100%;min-width:0;min-height:0;padding:10px}
+#stage{display:flex;flex:1;flex-direction:column;align-items:center;justify-content:center;width:100%;max-height:100%;min-height:0}
 #board{display:block;width:min(100%,calc(100vh - 200px));max-width:100%;max-height:calc(100vh - 140px);height:auto;aspect-ratio:1/1;object-fit:contain;border-radius:4px}
 #board .next-move{fill:none;stroke:#c2410c;stroke-width:3;stroke-dasharray:5 4}
 #board .best-move{fill:none;stroke:#0f766e;stroke-width:3}
@@ -109,7 +109,8 @@ body.focus #focusExit{display:inline-block}
   #savedBox{flex:none;min-height:0;max-height:220px}
   #saved{max-height:320px}
   #board{width:min(100%,70vh);max-height:none}
-  #stage{max-height:none}
+  #viewer{height:auto}
+  #stage{flex:none;max-height:none}
 }
 @media(max-width:700px){
   main{grid-template-columns:minmax(0,1fr);padding:12px;gap:12px}
