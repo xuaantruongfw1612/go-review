@@ -56,7 +56,8 @@ button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid 
 #focusExit{display:none}
 
 /* Thông tin, thống kê và danh sách phân tích */
-.right-column{display:flex;flex-direction:column;gap:8px;min-width:0;min-height:0;padding-bottom:52px;overflow-y:auto}
+.right-column{display:flex;flex-direction:column;gap:8px;min-width:0;min-height:0;padding-bottom:52px;overflow-y:auto;scrollbar-width:none;-ms-overflow-style:none}
+.right-column::-webkit-scrollbar,#list::-webkit-scrollbar{display:none}
 .right-column>.card{flex:none;padding:9px}
 details.card>summary{cursor:pointer}
 details.card>summary strong{color:var(--heading);font-size:15px;font-weight:600}
@@ -73,13 +74,13 @@ details.card[open]>summary{margin-bottom:5px;line-height:1.45}
 .stats th:first-child,.stats td:first-child{text-align:left}
 .stats th{font-weight:600}
 #listCard{display:block;flex:none}
-#list{max-height:230px;overflow-y:auto}
+#list{max-height:170px;overflow-y:auto;scrollbar-width:none;-ms-overflow-style:none}
 #list button{display:flex;justify-content:space-between;gap:8px;width:100%;min-height:32px;padding:5px 6px;border:0;border-bottom:1px solid var(--line);border-radius:0;text-align:left;font-size:14px;line-height:1.45}
 #list button:hover{background:var(--bg)}
 .loss{font-variant-numeric:tabular-nums}
 
 /* Trợ giúp cố định phía dưới, ngoài vùng nội dung */
-.help-box{position:fixed;right:max(16px,calc((100vw - 1540px)/2 + 16px));bottom:16px;z-index:20}
+.help-box{position:fixed;right:max(8px,calc((100vw - 1540px)/2 + 8px));bottom:16px;z-index:20}
 .help-box>summary{display:grid;place-items:center;width:34px;height:34px;border:1px solid var(--line);border-radius:50%;background:var(--card);color:var(--ink);font-weight:700;cursor:pointer}
 .help-box>summary::-webkit-details-marker{display:none}
 .help-content{width:min(340px,calc(100vw - 32px));margin-top:8px;padding:12px 14px;border:1px solid var(--line);border-radius:6px;background:var(--card);box-shadow:0 4px 16px #0002}
