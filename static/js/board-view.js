@@ -26,7 +26,7 @@ export function drawBoard(svg, game, t, opts = {}) {
 
   const b = pos[t];
   b.forEach((v, i) => {
-    if (v) s += `<circle cx="${P(i % n)}" cy="${P((i / n) | 0)}" r="${c * .47 - 1}" fill="${v === 1 ? "#111" : "#f5f5f0"}" stroke="#111" stroke-width="1"/>`;
+    if (v) s += `<circle cx="${P(i % n)}" cy="${P((i / n) | 0)}" r="${c * .47 - 2}" fill="${v === 1 ? "#111" : "#f5f5f0"}" stroke="#111" stroke-width="1"/>`;
   });
 
   // lãnh thổ: ô vuông đen/trắng, càng to càng chắc chắn; không vẽ lên quân cùng màu chủ vùng
@@ -34,7 +34,7 @@ export function drawBoard(svg, game, t, opts = {}) {
   if (own) own.forEach((v, i) => {
     const a = Math.abs(v) / 100;
     if (a < 0.1 || b[i] === (v > 0 ? 1 : 2)) return;
-    const h = c * (0.12 + 0.30 * Math.min(1, a)) - 1.5, x = P(i % n), y = P((i / n) | 0);
+    const h = Math.max(0, c * (0.12 + 0.30 * Math.min(1, a)) - 4), x = P(i % n), y = P((i / n) | 0);
     s += `<rect x="${x - h}" y="${y - h}" width="${2 * h}" height="${2 * h}" fill="${v > 0 ? "#111" : "#fff"}" fill-opacity=".8" stroke="#111" stroke-width=".6"/>`;
   });
 
