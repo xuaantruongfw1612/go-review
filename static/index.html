@@ -9,6 +9,9 @@
   <p class="mute" id="msg">Chọn file SGF để KataGo trên Oracle phân tích từng nước.</p>
   <div class="card row">
     <input type="file" id="file" accept=".sgf">
+    <button id="confirmFile" type="button" hidden>Xác nhận và phân tích</button>
+    <button id="cancelFile" type="button" hidden>Huỷ</button>
+    <button id="stopAnalysis" type="button" hidden>Dừng phân tích</button>
     <label>Độ sâu <select id="visits"><option value="30">Nhanh (30)</option><option value="50" selected>Vừa (50)</option><option value="100">Kỹ (100)</option></select></label>
   </div>
   <details class="card" id="savedBox" open>

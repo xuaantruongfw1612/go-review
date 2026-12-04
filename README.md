@@ -60,3 +60,26 @@ Chỉnh ngưỡng trong `static/js/analysis.js`, chỉnh màu trong `static/css/
 
 KataGo im lặng quá 600 giây thì bị dừng (đổi bằng `GOREVIEW_IDLE_TIMEOUT`). Máy chủ chỉ nhận
 yêu cầu có Host là `127.0.0.1`, `localhost` hoặc `::1` (xem `backend/config.py`).
+
+## Chạy test
+
+Test backend dùng thư viện chuẩn:
+
+```
+python3 -m unittest discover -s tests
+```
+
+Test SGF và luật cờ chạy trong trình duyệt. Từ thư mục dự án, mở máy chủ tĩnh:
+
+```
+python3 -m http.server 8001
+```
+
+Sau đó mở `http://127.0.0.1:8001/tests/frontend.html`; trang hiển thị PASS/FAIL cho từng test.
+
+## Chạy phân tích khi đóng tab
+
+Phân tích chạy ở tiến trình máy chủ, không phụ thuộc tab trình duyệt. Có thể đóng tab sau khi
+trạng thái phân tích bắt đầu; kết quả sẽ tự lưu khi xong. Mở lại cùng trang trong cùng trình
+duyệt để tiếp tục theo dõi. Máy chủ và tiến trình KataGo phải tiếp tục chạy; nếu dừng máy chủ,
+job đang chạy sẽ dừng theo.

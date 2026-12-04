@@ -10,6 +10,7 @@ import { renderInfo, renderLegend, renderStats, renderTopList } from "./panels.j
 import { initSaved, refreshSaved } from "./saved.js";
 import { toSgf, downloadText, downloadBlob, safeName } from "./sgf-export.js";
 import { toPdf } from "./kifu-pdf.js";
+import { clearActiveAnalysis, loadActiveAnalysis, saveActiveAnalysis } from "./job-state.js";
 
 let S = null;          // ván đang xem (đã có kết quả phân tích)
 let jobToken = 0;      // đổi số này để huỷ vòng chờ kết quả cũ
@@ -18,6 +19,10 @@ let watching = null;   // id ván đang chờ phân tích
 
 const setMsg = t => { $("msg").textContent = t; };
 const sleep = ms => new Promise(r => setTimeout(r, ms));
+const setStopButton = visible => {
+  $("stopAnalysis").hidden = !visible;
+  $("stopAnalysis").disabled = false;
+};
 
 // ---- xem ván ----
 function show(game, res) {
@@ -79,7 +84,12 @@ function setFocus(on) {
 
 // ---- phân tích file mới ----
 const MAX_FAILS = 200;                     // khoảng 10 phút mất kết nối
-async function poll(id, game, token) {
+function clearSavedAnalysis() {
+  try { clearActiveAnalysis(); }
+  catch (e) { console.error("Không xoá được trạng thái phân tích đã lưu:", e); }
+}
+
+async function poll(id, game, token, resumeWarning = "") {
   let fails = 0;
   while (token === jobToken) {
     let j;
@@ -93,35 +103,75 @@ async function poll(id, game, token) {
         continue;
       }
       watching = null;                     // bỏ theo dõi để chọn file mới không huỷ nhầm ván này
+      setStopButton(false);
+      clearSavedAnalysis();
       setMsg("Lỗi: " + e.message);
       return;
     }
     if (token !== jobToken) return;
-    if (j.state === "cancelled") { setMsg("Đã huỷ phân tích."); return; }
-    if (j.state === "error") { setMsg("Lỗi: " + j.error); return; }
+    if (j.state === "cancelled") {
+      watching = null;
+      setStopButton(false);
+      clearSavedAnalysis();
+      setMsg("Đã huỷ phân tích.");
+      return;
+    }
+    if (j.state === "error") {
+      watching = null;
+      setStopButton(false);
+      clearSavedAnalysis();
+      setMsg("Lỗi: " + j.error);
+      return;
+    }
     if (j.state === "done") {
       watching = null;
+      setStopButton(false);
+      clearSavedAnalysis();
       show(game, j.res);
-      setMsg(`Xong: ${game.moves.length} nước. Bấm vào đồ thị hoặc danh sách để xem từng thế cờ.`);
+      setMsg(j.saveError
+        ? `Phân tích xong nhưng ${j.saveError} Hãy xuất SGF/PDF để lưu lại.`
+        : `Xong: ${game.moves.length} nước. Bấm vào đồ thị hoặc danh sách để xem từng thế cờ.`);
       refreshSaved();
       return;
     }
-    setMsg(`Đang phân tích: ${j.done}/${j.total} thế cờ`);
+    setMsg(`Đang phân tích: ${j.done}/${j.total} thế cờ${resumeWarning ? " · " + resumeWarning : " · Có thể đóng tab, ván vẫn chạy trên máy chủ."}`);
     await sleep(1500);
   }
 }
 
-$("file").onchange = async e => {
-  const f = e.target.files[0];
+let selectedFile = null;
+$("file").onchange = e => {
+  selectedFile = e.target.files[0] || null;
+  $("confirmFile").hidden = $("cancelFile").hidden = !selectedFile;
+  if (selectedFile) setMsg(`Đã chọn "${selectedFile.name}". Xác nhận để bắt đầu phân tích.`);
+};
+$("cancelFile").onclick = () => {
+  selectedFile = null;
+  $("file").value = "";
+  $("confirmFile").hidden = $("cancelFile").hidden = true;
+  setMsg("Đã huỷ chọn file.");
+};
+$("confirmFile").onclick = async () => {
+  const f = selectedFile;
   if (!f) return;
-  e.target.value = "";                     // cho phép chọn lại đúng file đó lần sau
+  selectedFile = null;
+  $("file").value = "";                     // cho phép chọn lại đúng file đó lần sau
+  $("confirmFile").hidden = $("cancelFile").hidden = true;
   const token = ++jobToken;
   stopPlay();
   if (watching) {                          // chọn file mới thì dừng ván đang phân tích dở
     api.cancel(watching).catch(() => {});
     watching = null;
   }
-  const game = buildGame(parseSgf(await f.text(), f.name));
+  clearSavedAnalysis();
+  setStopButton(false);
+  let game;
+  try {
+    game = buildGame(parseSgf(await f.text(), f.name));
+  } catch (err) {
+    if (token === jobToken) setMsg("Không đọc được ván SGF: " + err.message);
+    return;
+  }
   if (!game.moves.length) { setMsg("File SGF này không có nước đi nào."); return; }
   setMsg("Đang gửi ván cờ…");
   // đánh dấu độ sâu vào tên, ví dụ "An vs Bình · Kỹ (100)"
@@ -135,9 +185,19 @@ $("file").onchange = async e => {
       return;
     }
     watching = id;
-    poll(id, game, token);
+    setStopButton(true);
+    let resumeWarning = "";
+    try { saveActiveAnalysis(id, game); }
+    catch (err) {
+      console.error("Không lưu được trạng thái để tiếp tục theo dõi phân tích:", err);
+      resumeWarning = "không thể tự nối lại theo dõi khi mở lại trang.";
+    }
+    poll(id, game, token, resumeWarning);
   } catch (err) {
-    if (token === jobToken) setMsg("Máy chủ từ chối: " + err.message);
+    if (token === jobToken) {
+      setStopButton(false);
+      setMsg("Máy chủ từ chối: " + err.message);
+    }
   }
 };
 
@@ -145,6 +205,8 @@ $("file").onchange = async e => {
 async function openSaved(id) {
   const token = ++jobToken;
   watching = null;                         // ván đang phân tích vẫn chạy nền và được lưu
+  clearSavedAnalysis();
+  setStopButton(false);
   setMsg("Đang mở ván đã lưu…");
   try {
     const d = await api.getGame(id);
@@ -179,6 +241,19 @@ $("exportPdf").onclick = () => {
 };
 $("focus").onclick = () => setFocus(true);
 $("focusExit").onclick = $("dim").onclick = () => setFocus(false);
+$("stopAnalysis").onclick = async () => {
+  const id = watching;
+  if (!id) return;
+  $("stopAnalysis").disabled = true;
+  setMsg("Đang yêu cầu huỷ phân tích…");
+  try {
+    await api.cancel(id);
+  } catch (err) {
+    if (watching !== id) return;
+    $("stopAnalysis").disabled = false;
+    setMsg("Không huỷ được phân tích: " + err.message);
+  }
+};
 $("graph").onclick = e => { if (S) go(graphPosition(e.currentTarget, e, S.moves.length)); };
 $("list").onclick = e => { const b = e.target.closest("button"); if (b) go(+b.dataset.t); };
 
@@ -205,3 +280,20 @@ addEventListener("keydown", e => {
 
 renderLegend($("legend"));
 initSaved({ onOpen: openSaved });
+try {
+  const active = loadActiveAnalysis();
+  if (active) {
+    if (typeof active.id !== "string" || !active.game) throw new Error("Trạng thái job không hợp lệ.");
+    const game = buildGame(active.game);
+    watching = active.id;
+    const token = ++jobToken;
+    setStopButton(true);
+    setMsg("Đang nối lại phân tích trên máy chủ…");
+    poll(active.id, game, token);
+  }
+} catch (err) {
+  clearSavedAnalysis();
+  setStopButton(false);
+  console.error("Không khôi phục được trạng thái phân tích:", err);
+  setMsg("Không khôi phục được trạng thái phân tích: " + err.message);
+}

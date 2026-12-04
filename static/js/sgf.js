@@ -20,9 +20,20 @@ export function parseSgf(text, fname = "") {
   const toks = [...text.matchAll(TOKEN)];
   const first = id => { const m = toks.find(t => t[1] === id); return m ? values(m[2])[0] : ""; };
 
-  const n = parseInt(first("SZ")) || 19;
+  const sizeText = first("SZ");
+  const n = sizeText ? Number(sizeText) : 19;
+  if (!Number.isInteger(n) || n < 5 || n > 19)
+    throw new Error("Kích thước bàn cờ phải từ 5 đến 19.");
   const komi = readKomi(first("KM"));
   const rules = /chin/i.test(first("RU")) ? "chinese" : "japanese";
+  const coordToGtp = c => {
+    if (!c || c === "tt") return "pass";
+    if (!/^[a-s]{2}$/.test(c))
+      throw new Error(`Toạ độ SGF không hợp lệ: ${c}`);
+    const x = c.charCodeAt(0) - 97, y = c.charCodeAt(1) - 97;
+    if (x >= n || y >= n) throw new Error(`Nước đi nằm ngoài bàn cờ: ${c}`);
+    return toGtp(c, n);
+  };
 
   const init = [], moves = [], st = [], cnt = [0];
   let blocked = 0;
@@ -38,11 +49,12 @@ export function parseSgf(text, fname = "") {
       if (st.pop()) blocked--;
     } else if (m[1] && !blocked) {
       const id = m[1], vs = values(m[2]);
-      if ((id === "B" || id === "W") && /^[a-z]{0,2}$/.test(vs[0])) moves.push([id, toGtp(vs[0], n)]);
+      if (id === "B" || id === "W") moves.push([id, coordToGtp(vs[0])]);
       else if (id === "AB" || id === "AW")
-        for (const c of vs) if (/^[a-z]{2}$/.test(c)) init.push([id[1], toGtp(c, n)]);
+        for (const c of vs) init.push([id[1], coordToGtp(c)]);
     }
   }
+  if (moves.length > 400) throw new Error("Ván cờ vượt quá giới hạn 400 nước.");
 
   // tên ván: "Đen vs Trắng (ngày)"; nếu SGF không có thì dùng tên file
   const pb = first("PB").trim(), pw = first("PW").trim(), dt = first("DT").trim(), re = first("RE").trim();

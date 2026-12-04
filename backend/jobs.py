@@ -57,7 +57,7 @@ def validate(body):
 def submit(req):
     """Đưa ván vào hàng đợi, trả về id job."""
     jid = uuid.uuid4().hex[:8]
-    job = {"id": jid, "state": "queued", "res": {}, "error": None,
+    job = {"id": jid, "state": "queued", "res": {}, "error": None, "save_error": None,
            "total": len(req["moves"]) + 1, "created": time.time()}
     with _JOBS_LOCK:
         pending = sum(j["state"] in ("queued", "running") for j in _JOBS.values())
@@ -85,7 +85,7 @@ def status(jid):
         return None
     res = [j["res"][k] for k in sorted(j["res"])] if j["state"] == "done" else []
     return {"state": j["state"], "done": len(j["res"]), "total": j["total"],
-            "res": res, "error": j["error"]}
+            "res": res, "error": j["error"], "saveError": j.get("save_error")}
 
 
 def cancel(jid):
@@ -114,9 +114,12 @@ def _run(job, req):
                     return
             try:                          # lưu trước khi báo "done" để danh sách luôn có ván mới
                 storage.save(job["id"], req, [job["res"][k] for k in sorted(job["res"])])
-            except OSError:
-                pass                      # lưu lỗi thì vẫn trả kết quả bình thường
-            job["state"] = "done"
+            except OSError as e:
+                job["save_error"] = "không lưu được ván đã phân tích."
+                print(f"Save failed for job {job['id']}: {e}", flush=True)
+            with _JOBS_LOCK:
+                if job["state"] != "cancelled":
+                    job["state"] = "done"
         except Exception as e:
             with _JOBS_LOCK:
                 if job["state"] != "cancelled":
