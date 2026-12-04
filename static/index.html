@@ -42,24 +42,12 @@
   </div>
 </section>
 <aside>
-  <details class="card" id="infoCard" hidden open>
-    <summary><strong>Thông tin &amp; gợi ý</strong></summary>
-    <div class="info" id="info"></div>
-    <p class="mute hint">Phím tắt: ← → đi từng nước · Home/End về đầu/cuối · [ ] sai lầm trước/sau · Cách để phát/dừng · F tập trung · Esc thoát.<br>Lãnh thổ: ô vuông đen/trắng là vùng KataGo cho là của Đen/Trắng, ô càng to càng chắc chắn.</p>
-  </details>
-  <details class="card" id="graphCard" hidden open>
-    <summary><strong>Chênh lệch điểm</strong></summary>
+  <details class="card" id="insightCard" hidden open>
+    <summary><strong>Chênh lệch điểm &amp; thông tin/gợi ý</strong></summary>
     <div class="mute">Chênh lệch điểm (trên: Đen hơn, dưới: Trắng hơn). Chấm màu là nước đi bị mất điểm.</div>
     <svg id="graph" viewBox="0 0 600 140" style="width:100%;cursor:pointer"></svg>
     <div class="legend" id="legend"></div>
-  </details>
-  <details class="card" id="exportCard" hidden open>
-    <summary><strong>Xuất ván cờ</strong></summary>
-    <div class="row ctl">
-      <button id="export" title="Tải kỳ phổ SGF kèm nhận xét của KataGo">Xuất SGF</button>
-      <label>Nước mỗi hình <select id="perDiagram"><option value="50" selected>50</option><option value="100">100</option><option value="0">Cả ván</option></select></label>
-      <button id="exportPdf" title="Tải kỳ phổ dạng PDF để in">Xuất PDF</button>
-    </div>
+    <div class="info" id="info"></div>
   </details>
   <details class="card" id="statsCard" hidden open>
     <summary><strong>Thống kê hai bên</strong></summary>
@@ -69,8 +57,23 @@
     <summary><strong>Những nước mất nhiều điểm nhất</strong></summary>
     <div id="list"></div>
   </details>
+  <details class="card" id="exportCard" hidden open>
+    <summary><strong>Xuất ván cờ</strong></summary>
+    <div class="row ctl">
+      <button id="export" title="Tải kỳ phổ SGF kèm nhận xét của KataGo">Xuất SGF</button>
+      <label>Nước mỗi hình <select id="perDiagram"><option value="50" selected>50</option><option value="100">100</option><option value="0">Cả ván</option></select></label>
+      <button id="exportPdf" title="Tải kỳ phổ dạng PDF để in">Xuất PDF</button>
+    </div>
+  </details>
 </aside>
 </main>
+<details class="help-box">
+  <summary aria-label="Trợ giúp" title="Trợ giúp">?</summary>
+  <div class="help-content">
+    <p>Phím tắt: ← → đi từng nước · Home/End về đầu/cuối · [ ] sai lầm trước/sau · Cách để phát/dừng · F tập trung · Esc thoát.</p>
+    <p>Lãnh thổ: ô vuông đen/trắng là vùng KataGo cho là của Đen/Trắng, ô càng to càng chắc chắn.</p>
+  </div>
+</details>
 <div id="dim" hidden></div>
 <script type="module" src="js/main.js"></script>
 </body></html>

@@ -16,6 +16,12 @@ button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid 
 .ctl{margin-top:10px}
 .info{margin-top:10px}
 .hint{margin:8px 0 0}
+.help-box{position:fixed;top:12px;right:12px;z-index:20}
+.help-box>summary{display:grid;place-items:center;width:34px;height:34px;border:1px solid var(--line);border-radius:50%;background:var(--card);color:var(--ink);font-weight:700}
+.help-box>summary::-webkit-details-marker{display:none}
+.help-content{width:min(340px,calc(100vw - 24px));margin-top:8px;padding:12px 14px;border:1px solid var(--line);border-radius:6px;background:var(--card);box-shadow:0 4px 16px #0002}
+.help-content p{margin:0 0 8px}
+.help-content p:last-child{margin-bottom:0}
 #board{width:100%;height:auto;display:block;border-radius:4px}
 #board .next-move{fill:none;stroke:#c2410c;stroke-width:3;stroke-dasharray:5 4}
 #board .best-move{fill:none;stroke:#0f766e;stroke-width:3}

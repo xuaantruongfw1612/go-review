@@ -30,7 +30,7 @@ function show(game, res) {
   game.res = res;
   game.loss = computeLoss(game.moves, res);
   S = game;
-  ["viewer", "infoCard", "exportCard", "graphCard", "statsCard", "listCard"].forEach(id => { $(id).hidden = false; });
+  ["viewer", "insightCard", "statsCard", "listCard", "exportCard"].forEach(id => { $(id).hidden = false; });
   renderStats($("stats"), S);
   renderTopList($("list"), S);
   go(0);
