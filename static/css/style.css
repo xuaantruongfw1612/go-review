@@ -34,7 +34,7 @@ button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid 
 #stopAnalysis:hover{background:#a61e1e}
 #savedBox{display:flex;flex:none;flex-direction:column;min-height:0;max-height:220px;overflow:hidden}
 #savedBox[open]>summary{margin-bottom:6px}
-#saved{flex:1;min-height:0;max-height:none;overflow-y:auto}
+#saved{min-height:0;max-height:160px;overflow-y:auto}
 #saved .it{display:flex;border-bottom:1px solid var(--line)}
 #saved .open{flex:1;min-width:0;text-align:left;border:0;border-radius:0}
 #saved .open:hover{background:var(--bg)}
@@ -107,7 +107,6 @@ body.focus #focusExit{display:inline-block}
   .board-column,.right-column{grid-column:2}
   .right-column{grid-row:2}
   #savedBox{flex:none;min-height:0;max-height:220px}
-  #saved{max-height:320px}
   #stage{width:min(100%,70vh)}
   #board{width:100%;max-height:none}
   #viewer{width:100%;height:auto}
@@ -118,7 +117,6 @@ body.focus #focusExit{display:inline-block}
   .left-column{grid-row:auto}
   .board-column,.right-column{grid-column:1;grid-row:auto}
   #savedBox{flex:none;min-height:0;max-height:220px}
-  #saved{max-height:280px}
   #viewer{padding:8px}
   #stage{width:min(100%,85vw)}
 }
