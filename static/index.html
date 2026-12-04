@@ -43,9 +43,15 @@
 </section>
 <aside>
   <details class="card" id="infoCard" hidden open>
-    <summary><strong>Thông tin nước đi</strong></summary>
+    <summary><strong>Thông tin &amp; gợi ý</strong></summary>
     <div class="info" id="info"></div>
     <p class="mute hint">Phím tắt: ← → đi từng nước · Home/End về đầu/cuối · [ ] sai lầm trước/sau · Cách để phát/dừng · F tập trung · Esc thoát.<br>Lãnh thổ: ô vuông đen/trắng là vùng KataGo cho là của Đen/Trắng, ô càng to càng chắc chắn.</p>
+  </details>
+  <details class="card" id="graphCard" hidden open>
+    <summary><strong>Chênh lệch điểm</strong></summary>
+    <div class="mute">Chênh lệch điểm (trên: Đen hơn, dưới: Trắng hơn). Chấm màu là nước đi bị mất điểm.</div>
+    <svg id="graph" viewBox="0 0 600 140" style="width:100%;cursor:pointer"></svg>
+    <div class="legend" id="legend"></div>
   </details>
   <details class="card" id="exportCard" hidden open>
     <summary><strong>Xuất ván cờ</strong></summary>
@@ -55,11 +61,6 @@
       <button id="exportPdf" title="Tải kỳ phổ dạng PDF để in">Xuất PDF</button>
     </div>
   </details>
-  <div class="card" id="graphCard" hidden>
-    <div class="mute">Chênh lệch điểm (trên: Đen hơn, dưới: Trắng hơn). Chấm màu là nước đi bị mất điểm.</div>
-    <svg id="graph" viewBox="0 0 600 140" style="width:100%;cursor:pointer"></svg>
-    <div class="legend" id="legend"></div>
-  </div>
   <details class="card" id="statsCard" hidden open>
     <summary><strong>Thống kê hai bên</strong></summary>
     <div id="stats"></div>
