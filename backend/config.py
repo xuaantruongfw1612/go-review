@@ -1,10 +1,12 @@
 """Cấu hình chung. Có thể ghi đè bằng biến môi trường khi cần."""
 import os
+import shlex
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
-# Lệnh chạy KataGo (script đã giới hạn 2 nhân + nice)
-KATAGO = os.environ.get("KATAGO_CMD", "/home/ubuntu/katago-run.sh")
+# Lệnh chạy KataGo; có thể ghi đè bằng KATAGO_CMD.
+_RUNNER = os.path.join(ROOT, "katago-run.sh")
+KATAGO = os.environ.get("KATAGO_CMD", f"bash {shlex.quote(_RUNNER)}")
 
 HOST = "127.0.0.1"                       # chỉ nghe nội bộ, truy cập qua SSH tunnel
 PORT = int(os.environ.get("GOREVIEW_PORT", "8080"))

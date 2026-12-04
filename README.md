@@ -39,8 +39,13 @@ go-review/
 python3 server.py
 ```
  
-Mở http://127.0.0.1:8080 qua SSH tunnel. Đổi đường dẫn KataGo trong `backend/config.py`
-hoặc đặt biến môi trường `KATAGO_CMD`.
+Mở http://127.0.0.1:8080 qua SSH tunnel. Mặc định, server dùng `katago-run.sh` ở thư mục dự án.
+Runner này cần KataGo tại `/home/ubuntu/KataGo/cpp/katago`, cấu hình tại
+`/home/ubuntu/katago-models/analysis.cfg` và model `b10c384.bin.gz` tại
+`/home/ubuntu/katago-models/`. Bạn tự tải model vào vị trí đó trước khi phân tích.
+
+Có thể đổi các đường dẫn bằng biến môi trường `KATAGO_BIN`, `KATAGO_MODEL`,
+`KATAGO_CONFIG`; hoặc đặt `KATAGO_CMD` để thay toàn bộ lệnh runner.
  
 ## Phím tắt
  
