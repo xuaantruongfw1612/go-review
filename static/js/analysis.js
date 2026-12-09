@@ -40,6 +40,18 @@ export const computeLoss = (moves, res) => moves.map(([c], i) => {
   return Math.max(0, c === "B" ? a - b : b - a);
 });
 
+// Chênh lệch giữa hai thế thực tế trước và sau nước đã đánh, theo bên vừa đi.
+export function actualMoveScore(game, index) {
+  const move = game.moves[index];
+  if (!move) return null;
+  const [side, point] = move;
+  const before = game.leads ? game.leads[index] : game.res?.[index]?.lead;
+  const after = game.leads ? game.leads[index + 1] : game.res?.[index + 1]?.lead;
+  if (!Number.isFinite(before) || !Number.isFinite(after)) return null;
+  const change = (after - before) * (side === "B" ? 1 : -1);
+  return Number.isFinite(change) ? { side, point, delta: Number(change.toFixed(1)) } : null;
+}
+
 export function candidateAnalysis(game, turn) {
   const result = game.hint ?? game.details?.[turn] ?? game.res?.[turn];
   const options = Array.isArray(result?.candidates) ? result.candidates : [];

@@ -188,6 +188,28 @@ class JobTests(unittest.TestCase):
         self.assertEqual(job["result"][0]["best"], "B1")
         self.assertEqual(job["result"][0]["comparisonLead"], -3)
 
+    def test_trial_can_return_both_estimates_in_one_engine_process(self):
+        req = jobs.validate({"size": 9, "moves": [["B", "A9"]], "nextPlayer": "W",
+                             "comparePrevious": True}, trial=True)
+        self.assertEqual(jobs._analysis_turns(req), [0, 1])
+        job = new_job()
+        script = (
+            "import json, sys\n"
+            "for turn, line in enumerate(sys.stdin):\n"
+            "    q = json.loads(line)\n"
+            "    assert q['analyzeTurns'] == [turn] and q['overrideSettings']['numSearchThreads'] == 4\n"
+            "    assert q['id'] == ('test1234-before' if turn == 0 else 'test1234')\n"
+            "    print(json.dumps({'id': q['id'], 'turnNumber': turn, 'moveInfos': [],\n"
+            "                     'rootInfo': {'winrate': 0.5, 'scoreLead': 1.25 + turn}}), flush=True)\n"
+        )
+        with patch.object(config, "KATAGO", shlex.join([sys.executable, "-u", "-c", script])), \
+                patch.object(storage, "save") as save:
+            jobs._run(job, req)
+            save.assert_not_called()
+        self.assertEqual(job["state"], "done")
+        self.assertEqual([r["lead"] for r in job["result"]], [1.25, 2.25])
+        self.assertEqual(job["result"][-1]["analysisVisits"], 24)
+
     def test_extra_candidates_keeps_played_score_from_full_katago_result(self):
         options = [("A5", -2), ("A4", -1), ("A3", 2), ("B4", 3), ("D4", 10), ("E5", 9), ("C5", 4)]
         response = {"rootInfo": {"winrate": .5, "scoreLead": 0},

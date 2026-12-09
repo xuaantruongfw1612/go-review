@@ -93,8 +93,19 @@ def validate(body, *, trial=False):
         next_player = body.get("nextPlayer")
         if next_player not in ("B", "W") or (moves and next_player == moves[-1][0]):
             raise ValueError("lượt đi của thế thử không hợp lệ")
-        req.update(trial=True, position=len(moves), next_player=next_player, visits=config.TRIAL_VISITS)
+        compare_previous = body.get("comparePrevious", False)
+        if type(compare_previous) is not bool:
+            raise ValueError("yêu cầu so sánh điểm không hợp lệ")
+        req.update(trial=True, position=len(moves), next_player=next_player, visits=config.TRIAL_VISITS,
+                   compare_previous=compare_previous and bool(moves))
     return req
+
+
+def _analysis_turns(req):
+    if "position" not in req:
+        return list(range(len(req["moves"]) + 1))
+    turn = req["position"]
+    return [turn - 1, turn] if req.get("compare_previous") else [turn]
 
 
 def submit(req):
@@ -111,7 +122,7 @@ def submit(req):
         while jid in _JOBS or storage.exists(jid):
             jid = uuid.uuid4().hex[:8]
         _JOBS[jid] = {"id": jid, "state": "queued", "res": {}, "error": None, "save_error": None,
-                      "total": 1 if "position" in req else len(req["moves"]) + 1, "created": time.time()}
+                      "total": len(_analysis_turns(req)), "created": time.time()}
         _QUEUE[jid] = req
         if _WORKER is None:
             worker = threading.Thread(target=_work, name="katago-worker", daemon=True)
@@ -199,7 +210,7 @@ def _run(job, req):
                 return
             result = [job["res"][k] for k in sorted(job["res"])]
             if req.get("trial"):
-                result[0]["analysisVisits"] = req["visits"]
+                result[-1]["analysisVisits"] = req["visits"]
                 job.update(state="done", result=result)
                 return
             job["state"] = "saving"
@@ -297,7 +308,9 @@ def _analyze(job, req):
     """Chạy KataGo cho một ván; kết quả ghi dần vào job["res"]."""
     moves, size = req["moves"], req["size"]
     n, trial = len(moves), req.get("trial", False)
-    turns = [req["position"]] if "position" in req else list(range(n + 1))
+    turns = _analysis_turns(req)
+    compare_previous = req.get("compare_previous", False)
+    previous_id = job["id"] + "-before"
     q = {"id": job["id"], "moves": moves, "initialStones": req["initialStones"],
          "rules": req["rules"], "komi": req["komi"], "initialPlayer": moves[0][0] if moves else req["next_player"],
          "boardXSize": size, "boardYSize": size,
@@ -349,8 +362,13 @@ def _analyze(job, req):
                 job["kill"] = kill
             watchdog.start()
             watchdog_started = True
-            p.stdin.write(json.dumps(q) + "\n")
-            p.stdin.close()              # KataGo tự thoát sau khi trả hết kết quả
+            if compare_previous:
+                # Dùng cùng một engine, chạy hai thế nối tiếp để mỗi thế giữ đúng số luồng đã đặt.
+                p.stdin.write(json.dumps({**q, "id": previous_id, "analyzeTurns": [turns[0]]}) + "\n")
+                p.stdin.flush()
+            else:
+                p.stdin.write(json.dumps(q) + "\n")
+                p.stdin.close()
             for line in p.stdout:
                 if not line.lstrip().startswith("{"):
                     continue
@@ -361,10 +379,12 @@ def _analyze(job, req):
                 if r.get("isDuringSearch") is True or ("warning" in r and "rootInfo" not in r):
                     continue
                 turn = r.get("turnNumber")
-                if r.get("id") != job["id"] or type(turn) is not int or turn not in turns:
+                is_previous = compare_previous and turn == turns[0]
+                expected_id = previous_id if is_previous else job["id"]
+                if r.get("id") != expected_id or type(turn) is not int or turn not in turns:
                     raise AnalysisError("KataGo trả về lượt phân tích không hợp lệ.")
                 side, played = moves[turn] if turn < n else (r["rootInfo"].get("currentPlayer"), None)
-                if trial:
+                if trial and not is_previous:
                     side = req["next_player"]
                 elif side not in ("B", "W"):
                     side = "W" if n and moves[-1][0] == "B" else "B"
@@ -377,6 +397,9 @@ def _analyze(job, req):
                     job["res"][turn] = entry
                 with monitor:
                     last_progress = time.monotonic()
+                if is_previous:
+                    p.stdin.write(json.dumps({**q, "analyzeTurns": [turns[-1]]}) + "\n")
+                    p.stdin.close()
             code = p.wait()
             with monitor:
                 finished = True

@@ -8,6 +8,7 @@ export function startTrial(game, turn) {
     moves: game.moves.slice(0, turn),
     pos: game.pos.slice(0, turn + 1),
     nums: game.nums.slice(0, turn + 1),
+    leads: [],
   };
 }
 
@@ -41,4 +42,5 @@ export function rewindTrial(trial, turn) {
   trial.next = trial.moves[turn][0];
   trial.moves.length = turn;
   trial.pos.length = trial.nums.length = turn + 1;
+  if (trial.leads.length > turn + 1) trial.leads.length = turn + 1;
 }

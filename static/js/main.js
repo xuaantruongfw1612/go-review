@@ -35,7 +35,7 @@ function redraw() {
   const frame = study.board(S);
   const hasOwn = !!S.res[0].own;
   drawBoard($("board"), frame.game, frame.turn, { numbers: $("numbers").value,
-    ownership: frame.own && $("ownership").checked, hints: frame.hints, showScores: frame.showScores });
+    ownership: frame.own && $("ownership").checked, hints: frame.hints, showScores: frame.showScores, trial: frame.trial });
   for (const id of ["insightCard", "statsCard", "listCard", "exportCard"]) $(id).hidden = thinking;
   if (!thinking) {
     drawGraph($("graph"), S, S.t);
@@ -111,6 +111,7 @@ async function openSaved(id, turn) {
 const study = initStudy({
   getGame: () => S, jump: go, redraw, stopPlayback: stopPlay,
   analyze: (game, turn) => jobUi.analyzePosition(game, turn),
+  onTrialStart() { ++viewVersion; },
   isBusy: () => jobUi.isBusy(), message: setMsg,
 });
 const refreshBoardHover = initBoardHover($("board"), $("boardTooltip"), () => S && study.board(S));
@@ -130,7 +131,7 @@ const jobUi = initJobs({
   onBusy() {
     if (S) {
       $("analyzePosition").disabled = !S.id || jobUi.isBusy();
-      study.updateHintButton();
+      study.analysisAvailabilityChanged();
     }
   },
 });

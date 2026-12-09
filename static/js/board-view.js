@@ -1,6 +1,6 @@
 // Vẽ bàn cờ bằng SVG
 import { LETTERS, fromGtp } from "./go.js";
-import { candidateAnalysis, candidateTone, formatCandidateDelta } from "./analysis.js";
+import { actualMoveScore, candidateAnalysis, candidateTone, formatCandidateDelta } from "./analysis.js";
 import { esc } from "./util.js";
 
 const STARS = { 19: [3, 9, 15], 13: [3, 6, 9], 9: [2, 4, 6] };
@@ -32,18 +32,22 @@ export function boardAnnotation(game, turn, point, { hints = true, trial = false
     if (number) annotatedTurns.add(number);
   }
   if (hints) {
+    if (showScores && number) {
+      const actual = actualMoveScore(game, number - 1);
+      if (actual) lines.push("Sau nước này · " + formatCandidateDelta(actual.delta) + " điểm");
+    }
     if (game.moves[turn]?.[1] === point) {
-      const loss = game.loss?.[turn];
+      const actual = showScores ? actualMoveScore(game, turn) : null;
       lines.push("Nước " + (turn + 1) + " trong ván" +
-        (Number.isFinite(loss) && loss > 0 ? " · Mất " + loss.toFixed(1) + " điểm" : ""));
+        (actual ? " · " + formatCandidateDelta(actual.delta) + " điểm" : ""));
       annotatedTurns.add(turn + 1);
     }
     const { candidates, best, reference } = candidateAnalysis(game, turn);
     const candidate = showScores ? candidates.find(c => c.move === point) : undefined;
-    if (candidate?.delta != null) {
+    if (candidate?.delta != null && game.moves[turn]?.[1] !== point) {
       const label = candidate.delta < 0 ? "Nếu đi ở đây" : "KataGo gợi ý";
       lines.push(label + " · " + formatCandidateDelta(candidate.delta) + " điểm " + reference);
-    } else if (candidate || (showScores ? best : game.res?.[turn]?.best) === point) {
+    } else if (game.moves[turn]?.[1] !== point && (candidate || (showScores ? best : game.res?.[turn]?.best) === point)) {
       lines.push("KataGo gợi ý");
     }
     for (const after of annotatedTurns) {
@@ -91,7 +95,7 @@ export function initBoardHover(svg, tooltip, getFrame) {
 function scoreBadges(candidates, n, position, step) {
   const radius = Math.min(18, step * .38), baseFont = Math.min(15, radius * .96);
   const fitWidth = radius * 2 - 4.4;
-  return candidates.map(({ move, delta }) => {
+  return candidates.map(({ move, delta, actual }) => {
     const point = fromGtp(move, n);
     if (!point || delta == null) return "";
     const x = position(point[0]), y = position(point[1]), label = formatCandidateDelta(delta);
@@ -99,7 +103,8 @@ function scoreBadges(candidates, n, position, step) {
     const font = Number((baseFont * scale).toFixed(2));
     const squeeze = label.length * font * .54 > fitWidth
       ? ` textLength="${fitWidth.toFixed(1)}" lengthAdjust="spacingAndGlyphs"` : "";
-    return `<g class="candidate-badge ${candidateTone(delta)}" data-score-point="${esc(move)}">`
+    const role = actual ? " actual-score" : "";
+    return `<g class="candidate-badge ${candidateTone(delta)}${role}" data-score-point="${esc(move)}">`
       + `<circle cx="${x}" cy="${y}" r="${radius}"/>`
       + `<text x="${x}" y="${y}" font-size="${font}" text-anchor="middle" dominant-baseline="central"${squeeze}>${label}</text></g>`;
   }).join("");
@@ -107,7 +112,7 @@ function scoreBadges(candidates, n, position, step) {
 
 // opts.numbers: "off" | "last10" | "all"; opts.ownership: true/false
 export function drawBoard(svg, game, t, opts = {}) {
-  const { numbers = "off", ownership = false, hints = true, showScores = true } = opts;
+  const { numbers = "off", ownership = false, hints = true, showScores = true, trial = false } = opts;
   const { n, pos, nums, moves, res } = game;
 
   // Lề ngoài tự điều chỉnh theo kích thước bàn (19x19: 38px, 13x13: 44px, 9x9: 52px)
@@ -178,11 +183,14 @@ export function drawBoard(svg, game, t, opts = {}) {
   }
   if (hints) {
     const { candidates, best } = showScores ? candidateAnalysis(game, t) : { candidates: [], best: res?.[t]?.best };
-    const playedPoint = fromGtp(moves[t]?.[1], n);
-    if (!candidates.some(c => c.move === best && c.delta != null)) {
+    const actual = showScores && (!trial || t > game.start) ? actualMoveScore(game, trial ? t - 1 : t) : null;
+    const playedPoint = fromGtp(actual?.point ?? moves[t]?.[1], n);
+    const suggestions = actual ? candidates.filter(c => c.move !== actual.point) : candidates;
+    if (best !== actual?.point && !suggestions.some(c => c.move === best && c.delta != null)) {
       s += ring(fromGtp(best, n), "best-move", 0.29);
     }
-    s += scoreBadges(candidates, n, P, c);
+    s += scoreBadges(suggestions, n, P, c);
+    if (actual) s += scoreBadges([{ move: actual.point, delta: actual.delta, actual: true }], n, P, c);
     s += ring(playedPoint, "next-move", 0.49);
   }
   svg.innerHTML = s;

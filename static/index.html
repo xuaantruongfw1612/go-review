@@ -91,6 +91,7 @@
     </div>
     <div id="trialControls" hidden>
       <p id="trialStatus" role="status"></p>
+      <p id="trialEvaluation" role="status" hidden></p>
       <div class="row ctl">
         <input id="trialPoint" type="text" maxlength="3" inputmode="text" aria-label="Toạ độ nước thử" placeholder="D4">
         <button id="trialPlay" type="button">Đặt quân</button>
@@ -98,6 +99,7 @@
         <button id="trialUndo" type="button" title="Lùi một nước thử (←)">Lùi nước</button>
         <button id="trialReset" type="button">Đặt lại</button>
         <button id="trialHint" type="button">Gợi ý</button>
+        <label><input id="trialAutoHint" type="checkbox" checked> Tự gợi ý</label>
         <button id="trialClose" type="button">Về ván gốc</button>
       </div>
       <p id="trialHintStatus" class="mute" role="status" hidden></p>

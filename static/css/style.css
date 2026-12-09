@@ -71,6 +71,7 @@ button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid 
 #board .candidate-badge.point-gain{--circle-bg:#6fea8599;--circle-stroke:#6fea8599;--circle-ink:#fff}
 #board .candidate-badge.point-loss{--circle-bg:#ff6b6bcf;--circle-stroke:#ff6b6bcf;--circle-ink:#fff}
 #board .candidate-badge.point-even{--circle-bg:#4089ce;--circle-stroke:#2677c3;--circle-ink:#fff}
+#board .candidate-badge.actual-score{--circle-bg:#fff1d8;--circle-stroke:#995419;--circle-ink:var(--point-ink)}
 #board .candidate-badge circle{fill:var(--circle-bg,var(--point-bg));stroke:var(--circle-stroke,var(--circle-ink,var(--point-ink)));stroke-width:1.4}
 #board .candidate-badge text{fill:var(--circle-ink,var(--point-ink));font-weight:700;pointer-events:none}
 #stage .ctl{width:100%}
@@ -78,13 +79,13 @@ button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid 
 #viewer .ctl{gap:4px}
 #viewer button,#viewer select{min-height:36px;padding:4px 6px;font-size:13.5px}
 #practiceControls,#trialControls{width:100%;text-align:center}
-#practiceStatus,#trialStatus,#trialHintStatus{margin:4px 0}
+#practiceStatus,#trialStatus,#trialHintStatus,#trialEvaluation{margin:4px 0}
 #practicePoint,#trialPoint{width:4em;padding:6px;border:1px solid var(--line);border-radius:4px;background:var(--card);color:var(--ink);font:inherit}
 #board.can-play{cursor:crosshair}
 #boardTooltip{position:fixed;z-index:21;pointer-events:none;white-space:pre-line;overflow-wrap:anywhere;max-width:min(280px,calc(100vw - 16px));padding:6px 9px;border-radius:5px;background:var(--ink);color:var(--bg);font-size:13px;box-shadow:0 2px 9px #0003}
 #candidates{display:grid;gap:4px;margin-bottom:8px}
 #candidates button{text-align:left}
-#candidates .point-value{display:inline-block;padding:0 4px;border-radius:3px;background:var(--point-bg);color:var(--point-ink);font-weight:600}
+.point-value{display:inline-block;padding:0 4px;border-radius:3px;background:var(--point-bg);color:var(--point-ink);font-weight:600}
 .practice-start{margin-top:8px}
 #markTurn[aria-pressed="true"]{color:var(--acc);border-color:var(--acc)}
 #noteLabel{display:block;margin-top:8px}

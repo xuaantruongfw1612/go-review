@@ -1,6 +1,6 @@
 import { parseSgf } from "../static/js/sgf.js";
 import { buildGame } from "../static/js/game.js";
-import { validateResults, computeLoss, candidateAnalysis, formatCandidateDelta } from "../static/js/analysis.js";
+import { validateResults, computeLoss, actualMoveScore, candidateAnalysis, formatCandidateDelta } from "../static/js/analysis.js";
 import { filterSavedGames } from "../static/js/saved.js";
 import { toSgf } from "../static/js/sgf-export.js";
 import { practiceTurns, variationGame } from "../static/js/study.js";
@@ -153,16 +153,41 @@ test("trial rejects suicide without advancing the turn", () => {
 
 test("board hover shows game annotations and withholds them in thinking modes", () => {
   const game = buildGame(parseSgf("(;SZ[5];B[aa];W[cc])"));
-  game.res = [{}, { best: "D4" }, {}];
+  game.res = [{ lead: 0 }, { lead: 0, best: "D4" }, { lead: 4.5 }];
   game.loss = [0, 4.5];
   game.review = { turns: { 1: { note: "Góc trái", marked: true } } };
-  equal(boardAnnotation(game, 1, "A5"), ["A5", "Đen · Nước 1", "Đã ghim thế sau nước 1", "Góc trái"].join("\n"));
-  equal(boardAnnotation(game, 1, "C3"), ["C3", "Nước 2 trong ván · Mất 4.5 điểm"].join("\n"));
+  equal(boardAnnotation(game, 1, "A5"), ["A5", "Đen · Nước 1", "Sau nước này · 0.0 điểm",
+    "Đã ghim thế sau nước 1", "Góc trái"].join("\n"));
+  equal(boardAnnotation(game, 1, "C3"), ["C3", "Nước 2 trong ván · −4.5 điểm"].join("\n"));
   equal(boardAnnotation(game, 1, "D4"), "D4\nKataGo gợi ý");
   equal(boardAnnotation(game, 1, "D4", { hints: false }), "D4");
   const trial = startTrial(game, 1);
   playTrialMove(trial, "B4");
   equal(boardAnnotation(trial, 2, "B4", { hints: false, trial: true }), "B4\nTrắng · Nước thử 1");
+});
+
+test("actual scores use both recorded positions for the moving side, independently of suggestions", () => {
+  const game = buildGame(parseSgf("(;SZ[9];B[aa];W[bb];B[])"));
+  game.res = [{ lead: 1, best: "A9", candidates: [{ move: "A9", lead: 5 }] }, { lead: 3.3 },
+    { lead: 4.5 }, { lead: 4.5 }];
+  equal(game.moves.map((_, i) => actualMoveScore(game, i)?.delta), [2.3, -1.2, 0]);
+  const svg = {};
+  drawBoard(svg, game, 0);
+  equal(svg.innerHTML.includes('point-gain actual-score" data-score-point="A9"'), true);
+  equal((svg.innerHTML.match(/data-score-point="A9"/g) ?? []).length, 1);
+
+  const trial = startTrial(game, 1);
+  playTrialMove(trial, "D4");
+  equal(actualMoveScore(trial, 1), null);
+  trial.leads[1] = 2;
+  trial.leads[2] = -1.5;
+  trial.hint = { lead: -1.5, best: "E4" };
+  equal(actualMoveScore(trial, 1), { side: "W", point: "D4", delta: 3.5 });
+  drawBoard(svg, trial, 2, { trial: true });
+  equal(svg.innerHTML.includes('point-gain actual-score" data-score-point="D4"'), true);
+  rewindTrial(trial, 1);
+  playTrialMove(trial, "E4");
+  equal(actualMoveScore(trial, 1), null);
 });
 
 test("candidate deltas use the moving side's perspective relative to the actual move", () => {

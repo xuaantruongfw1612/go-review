@@ -1,22 +1,31 @@
 // Các khung thông tin bên cạnh bàn cờ: thông tin nước, thống kê, danh sách, chú giải
 import { esc, f1 } from "./util.js";
-import { LEVELS, PHASES, candidateAnalysis, computeStats, levelOf, phaseBounds } from "./analysis.js";
+import { LEVELS, PHASES, actualMoveScore, candidateAnalysis, candidateTone, computeStats,
+  formatCandidateDelta, levelOf, phaseBounds } from "./analysis.js";
 
 const SIDE = { B: "Đen", W: "Trắng" };
 const dot = css => `<span class="dot" style="background:${css}"></span>`;
+const moveName = point => point === "pass" ? "bỏ lượt" : esc(point);
+const pointValue = delta => `<b class="point-value ${candidateTone(delta)}">${formatCandidateDelta(delta)} điểm</b>`;
 
 export function renderInfo(el, game, t) {
   const { res, moves, loss } = game, r = res[t];
   const who = r.lead >= 0 ? "Đen" : "Trắng";
   let h = `<span class="scoreline">Nước ${t}/${moves.length} · ${who} hơn ${f1(Math.abs(r.lead))} điểm · Đen thắng ${(r.wr * 100).toFixed(0)}%</span>`;
+  const last = actualMoveScore(game, t - 1);
+  if (last) h += `<span class="mute">Vừa đánh ${SIDE[last.side]} ${moveName(last.point)} · ${pointValue(last.delta)}</span>`;
   if (t < moves.length) {
     const lv = levelOf(loss[t]);
     const { best, candidates } = candidateAnalysis(game, t);
+    const actual = actualMoveScore(game, t);
+    const [side, point] = moves[t];
+    const change = actual ? " · " + pointValue(actual.delta) : "";
     const suggestion = best ? ` KataGo ưu tiên ${esc(best === "pass" ? "bỏ lượt" : best)}.` : "";
     const marker = candidates.some(c => c.delta != null)
       ? "Vòng xanh cộng điểm, vòng đỏ mất điểm." : "Vòng xanh lục là nước gợi ý.";
-    h += `<span class="mute">${marker}${suggestion} Vòng cam nét đứt là nước đã đánh ${esc(moves[t][1])} `
-      + `(${SIDE[moves[t][0]]}, mất ${f1(loss[t])} điểm) · ${lv.min ? dot(lv.css) : ""}<b>${lv.label}</b></span>`;
+    h += `<span class="mute">Trong ván ${SIDE[side]} ${moveName(point)}${change} `
+      + `· ${lv.min ? dot(lv.css) : ""}<b>${lv.label}</b></span>`
+      + `<span class="mute">${marker}${suggestion} Vòng cam nét đứt là nước đã đánh.</span>`;
   }
   el.innerHTML = h;
 }

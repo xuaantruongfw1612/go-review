@@ -99,6 +99,8 @@ riêng từng thế vẫn được giữ khi phân tích lại.
   Số trong vòng tròn là chênh lệch điểm ước tính của bên sắp đi so với nước
   đã đánh. Vòng xanh cộng điểm, vòng đỏ mất điểm. Có thể hiện thêm hai nước
   mất điểm mà KataGo đã chấm. Ở thế cuối, điểm được so với thế hiện tại.
+  Vòng cam và dòng **Vừa đánh** cho biết mức thay đổi điểm ước tính của bên đi,
+  tính từ hai thế trước và sau nước đã đánh.
   Nút **Phân tích kỹ thế này** chạy 200 lượt tìm kiếm cho đúng thế đang xem
   và bổ sung kết quả riêng cho thế đó. Dùng nút này cho những ván cũ thiếu biến.
 - Chọn bên Đen hoặc Trắng rồi bấm **Tự đoán nước** để luyện các thế từng mất
@@ -109,9 +111,11 @@ riêng từng thế vẫn được giữ khi phân tích lại.
   luân phiên hai bên. Bạn cũng có thể nhập toạ độ như `D4` và nhấn Enter.
   Dùng **Lùi nước**, **Bỏ lượt** hoặc **Đặt lại** khi thử biến. Bấm **Về ván gốc**
   hoặc Esc để đóng biến tạm và trở về đúng thế ban đầu.
-  Bấm **Gợi ý** khi muốn KataGo xem thế đang thử. Mỗi yêu cầu dùng 24 lượt
+  Gợi ý tự hiện khi vào **Thử nước** và cập nhật sau mỗi nước thử. Tắt
+  **Tự gợi ý** nếu muốn tự suy nghĩ rồi bấm **Gợi ý** khi cần. Mỗi yêu cầu dùng 24 lượt
   tìm kiếm với cấu hình 4 luồng. Vòng đỏ ở chế độ này so với nước có điểm
   cao nhất KataGo tìm được, và gợi ý sẽ ẩn khi chuyển sang thế khác.
+  Vòng cam ở nước bạn vừa đặt cho biết mức điểm tăng hoặc giảm sau nước đó.
 - Trong **Ghi chú và ghim thế cờ**, lưu ghi chú cho thế đang xem hoặc ghim thế
   đó để quay lại nhanh. Ghi chú, ghim và vị trí xem được lưu cùng ván trên máy chủ.
  
