@@ -43,7 +43,7 @@ def _is_move_list(v):
         for m in v)
 
 
-def validate(body):
+def validate(body, *, trial=False):
     """Kiểm tra yêu cầu từ trình duyệt; trả về dict sạch hoặc ném ValueError."""
     if not isinstance(body, dict):
         raise ValueError("yêu cầu không hợp lệ")
@@ -68,9 +68,10 @@ def validate(body):
         init = []
     if not _is_move_list(moves) or not _is_move_list(init):
         raise ValueError("danh sách nước đi không hợp lệ")
-    if not moves:
+    if not moves and not trial:
         raise ValueError("ván cờ không có nước đi")
-    if (not (config.MIN_SIZE <= size <= config.MAX_SIZE) or len(moves) > config.MAX_MOVES
+    max_moves = config.TRIAL_MAX_MOVES if trial else config.MAX_MOVES
+    if (not (config.MIN_SIZE <= size <= config.MAX_SIZE) or len(moves) > max_moves
             or len(init) > size * size):
         raise ValueError("ván cờ quá lớn")
     if any(not _valid_point(point, size, allow_pass=True) for _, point in moves):
@@ -85,10 +86,15 @@ def validate(body):
         raise ValueError("luật cờ chưa được hỗ trợ")
     raw_meta = body.get("meta") if isinstance(body.get("meta"), dict) else {}
     meta = {k: str(raw_meta[k])[:config.NAME_MAX] for k in ("pb", "pw", "dt", "re") if raw_meta.get(k)}
-    return {"size": size, "komi": komi, "moves": moves, "initialStones": init,
-            "rules": rules,
-            "visits": max(config.VISITS_MIN, min(config.VISITS_MAX, visits)),
-            "name": str(body.get("name") or "")[:config.NAME_MAX], "meta": meta}
+    req = {"size": size, "komi": komi, "moves": moves, "initialStones": init, "rules": rules,
+           "visits": max(config.VISITS_MIN, min(config.VISITS_MAX, visits)),
+           "name": str(body.get("name") or "")[:config.NAME_MAX], "meta": meta}
+    if trial:
+        next_player = body.get("nextPlayer")
+        if next_player not in ("B", "W") or (moves and next_player == moves[-1][0]):
+            raise ValueError("lượt đi của thế thử không hợp lệ")
+        req.update(trial=True, position=len(moves), next_player=next_player, visits=config.TRIAL_VISITS)
+    return req
 
 
 def submit(req):
@@ -191,8 +197,12 @@ def _run(job, req):
         with _JOBS_LOCK:
             if job["state"] == "cancelling":
                 return
-            job["state"] = "saving"
             result = [job["res"][k] for k in sorted(job["res"])]
+            if req.get("trial"):
+                result[0]["analysisVisits"] = req["visits"]
+                job.update(state="done", result=result)
+                return
+            job["state"] = "saving"
         save_error, saved_id = None, None
         try:
             if "position" in req:
@@ -227,7 +237,7 @@ def _number(value, lo=-math.inf, hi=math.inf):
     return type(value) in (int, float) and lo <= value <= hi and math.isfinite(value)
 
 
-def _entry(response, size):
+def _entry(response, size, side, played, trial):
     root = response["rootInfo"]
     wr, lead = root["winrate"], root["scoreLead"]
     if not _number(wr, 0, 1) or not _number(lead):
@@ -239,22 +249,31 @@ def _entry(response, size):
     if best is not None and not _valid_point(best, size, allow_pass=True):
         raise AnalysisError("KataGo trả về tọa độ gợi ý không hợp lệ.")
     entry = {"wr": wr, "lead": lead, "best": best}
-    candidates = []
-    for suggestion in suggestions[:3]:
+    scored = {}
+    for suggestion in suggestions:
         if not isinstance(suggestion, dict):
             continue
         move, rate, score, line = (suggestion.get(k) for k in ("move", "winrate", "scoreLead", "pv"))
         if not _valid_point(move, size, allow_pass=True) or not _number(rate, 0, 1) or not _number(score):
             continue
-        pv = [move]
-        if isinstance(line, list) and line and line[0] == move:
-            for point in line[1:12]:
-                if not _valid_point(point, size, allow_pass=True):
-                    break
-                pv.append(point)
-        candidates.append({"move": move, "wr": rate, "lead": score, "line": pv})
-    if candidates:
-        entry["candidates"] = candidates
+        scored.setdefault(move, (rate, score, line))
+    if scored:
+        # KataGo báo điểm theo góc nhìn Đen, kể cả khi đang đến lượt Trắng.
+        def mover_score(move):
+            return scored[move][1] * (1 if side == "B" else -1)
+
+        moves = list(scored)
+        if trial:
+            best = max(moves, key=mover_score)
+            moves.remove(best)
+            moves.insert(0, best)
+            entry.update(best=best, comparisonLead=scored[best][1])
+        if played in scored:
+            entry["playedLead"] = scored[played][1]
+        extra = sorted((move for move in moves[config.CANDIDATE_COUNT:] if move not in (played, "pass")),
+                       key=mover_score)[:config.EXTRA_CANDIDATE_COUNT]
+        entry["candidates"] = [_candidate(move, *scored[move], size) for move in moves[:config.CANDIDATE_COUNT]]
+        entry["candidates"].extend({**_candidate(move, *scored[move], size), "extra": True} for move in extra)
     if "ownership" in response:
         own = response["ownership"]
         if (not isinstance(own, list) or len(own) != size * size
@@ -264,17 +283,30 @@ def _entry(response, size):
     return entry
 
 
+def _candidate(move, rate, score, line, size):
+    pv = [move]
+    if isinstance(line, list) and line and line[0] == move:
+        for point in line[1:12]:
+            if not _valid_point(point, size, allow_pass=True):
+                break
+            pv.append(point)
+    return {"move": move, "wr": rate, "lead": score, "line": pv}
+
+
 def _analyze(job, req):
     """Chạy KataGo cho một ván; kết quả ghi dần vào job["res"]."""
-    n, size = len(req["moves"]), req["size"]
+    moves, size = req["moves"], req["size"]
+    n, trial = len(moves), req.get("trial", False)
     turns = [req["position"]] if "position" in req else list(range(n + 1))
-    q = {"id": job["id"], "moves": req["moves"], "initialStones": req["initialStones"],
-         "rules": req["rules"], "komi": req["komi"], "initialPlayer": req["moves"][0][0],
+    q = {"id": job["id"], "moves": moves, "initialStones": req["initialStones"],
+         "rules": req["rules"], "komi": req["komi"], "initialPlayer": moves[0][0] if moves else req["next_player"],
          "boardXSize": size, "boardYSize": size,
          "analyzeTurns": turns, "maxVisits": req["visits"],
          "includeOwnership": "position" not in req,
          # giao diện coi winrate/scoreLead/ownership là của Đen, không phụ thuộc file cfg
          "overrideSettings": {"reportAnalysisWinratesAs": "BLACK"}}
+    if trial:
+        q["overrideSettings"]["numSearchThreads"] = config.TRIAL_SEARCH_THREADS
     # stderr ghi ra file tạm (không bị đầy ống) để còn biết vì sao KataGo lỗi
     with tempfile.TemporaryFile() as err:
         # phiên riêng để kill được cả KataGo, không chỉ script bọc ngoài
@@ -289,7 +321,7 @@ def _analyze(job, req):
                 pass
 
         started = last_progress = time.monotonic()
-        deadline = started + config.JOB_TIMEOUT
+        deadline = started + (min(config.JOB_TIMEOUT, config.TRIAL_TIMEOUT) if trial else config.JOB_TIMEOUT)
         finished = False
         timeout_error = None
         monitor = threading.Condition()
@@ -331,7 +363,12 @@ def _analyze(job, req):
                 turn = r.get("turnNumber")
                 if r.get("id") != job["id"] or type(turn) is not int or turn not in turns:
                     raise AnalysisError("KataGo trả về lượt phân tích không hợp lệ.")
-                entry = _entry(r, size)
+                side, played = moves[turn] if turn < n else (r["rootInfo"].get("currentPlayer"), None)
+                if trial:
+                    side = req["next_player"]
+                elif side not in ("B", "W"):
+                    side = "W" if n and moves[-1][0] == "B" else "B"
+                entry = _entry(r, size, side, played, trial)
                 with _JOBS_LOCK:
                     if job["state"] == "cancelling":
                         return

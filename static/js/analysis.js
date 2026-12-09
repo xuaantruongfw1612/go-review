@@ -41,20 +41,22 @@ export const computeLoss = (moves, res) => moves.map(([c], i) => {
 });
 
 export function candidateAnalysis(game, turn) {
-  const result = game.details?.[turn] ?? game.res?.[turn];
+  const result = game.hint ?? game.details?.[turn] ?? game.res?.[turn];
   const options = Array.isArray(result?.candidates) ? result.candidates : [];
-  const side = nextPlayer(game.moves, turn);
+  const side = game.hint ? game.next : nextPlayer(game.moves, turn);
   const played = game.moves[turn]?.[1];
   // Ưu tiên điểm của nước đã đánh trong cùng lượt tìm kiếm nếu KataGo có trả về.
   const baseline = played
-    ? options.find(c => c.move === played)?.lead ?? game.res?.[turn + 1]?.lead
-    : result?.lead;
+    ? result?.playedLead ?? options.find(c => c.move === played)?.lead ?? game.res?.[turn + 1]?.lead
+    : result?.comparisonLead ?? result?.lead;
   const candidates = options.map(candidate => {
     const difference = (candidate.lead - baseline) * (side === "B" ? 1 : -1);
     return { ...candidate, delta: Number.isFinite(difference) ? Number(difference.toFixed(1)) : null };
-  });
+  }).filter(c => !c.extra || c.delta < 0);
+  const reference = game.hint ? "so với nước tốt nhất theo điểm"
+    : played ? "so với nước đã đánh" : "so với thế hiện tại";
   return { side, candidates, best: result?.best ?? candidates[0]?.move ?? game.res?.[turn]?.best,
-    depth: result?.analysisVisits, reference: played ? "so với nước đã đánh" : "so với thế hiện tại" };
+    depth: result?.analysisVisits, reference };
 }
 
 export function formatCandidateDelta(delta) {

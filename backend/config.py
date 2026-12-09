@@ -18,6 +18,12 @@ SAVE_DIR = os.environ.get("GOREVIEW_SAVE_DIR", os.path.join(ROOT, "saved"))
 MIN_SIZE, MAX_SIZE = 5, 19
 MAX_MOVES = 400
 VISITS_MIN, VISITS_MAX, VISITS_DEFAULT = 10, 200, 50
+TRIAL_VISITS = 24
+TRIAL_SEARCH_THREADS = 4
+TRIAL_MAX_MOVES = 1000
+TRIAL_TIMEOUT = 30
+CANDIDATE_COUNT = 3
+EXTRA_CANDIDATE_COUNT = 2
 NAME_MAX = 80
 MAX_PENDING = 5                          # số ván tối đa đang chạy + đang chờ
 # KataGo im lặng quá lâu (giây) thì coi như treo

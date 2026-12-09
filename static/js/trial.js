@@ -3,7 +3,8 @@ import { fromGtp, isGtpCoordinate, nextPlayer, opponent, play } from "./go.js";
 
 export function startTrial(game, turn) {
   return {
-    n: game.n, start: turn, next: nextPlayer(game.moves, turn),
+    n: game.n, rules: game.rules, komi: game.komi, init: game.init,
+    start: turn, next: nextPlayer(game.moves, turn),
     moves: game.moves.slice(0, turn),
     pos: game.pos.slice(0, turn + 1),
     nums: game.nums.slice(0, turn + 1),

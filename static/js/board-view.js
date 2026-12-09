@@ -41,7 +41,8 @@ export function boardAnnotation(game, turn, point, { hints = true, trial = false
     const { candidates, best, reference } = candidateAnalysis(game, turn);
     const candidate = showScores ? candidates.find(c => c.move === point) : undefined;
     if (candidate?.delta != null) {
-      lines.push("KataGo gợi ý · " + formatCandidateDelta(candidate.delta) + " điểm " + reference);
+      const label = candidate.delta < 0 ? "Nếu đi ở đây" : "KataGo gợi ý";
+      lines.push(label + " · " + formatCandidateDelta(candidate.delta) + " điểm " + reference);
     } else if (candidate || (showScores ? best : game.res?.[turn]?.best) === point) {
       lines.push("KataGo gợi ý");
     }
@@ -87,34 +88,18 @@ export function initBoardHover(svg, tooltip, getFrame) {
   return refresh;
 }
 
-function scoreBadges(candidates, n, position, step, playedPoint) {
-  const labels = candidates.flatMap(candidate => {
-    const point = fromGtp(candidate.move, n);
-    if (!point || candidate.delta == null) return [];
-    return [{ ...candidate, x: position(point[0]), y: position(point[1]) }];
-  });
-  const anchors = playedPoint ? [...labels, { x: position(playedPoint[0]), y: position(playedPoint[1]) }] : labels;
-  const placed = [];
-  const font = 18, height = 24, gap = Math.min(18, step * .35 + 2);
-  return labels.map(({ x, y, delta, move }) => {
-    const label = formatCandidateDelta(delta), width = 12 + label.length * 11;
-    const dy = height / 2 + gap, dx = width / 2 + gap;
-    const positions = [[0, -dy], [0, dy], [dx, 0], [-dx, 0], [dx, -dy], [-dx, -dy], [dx, dy], [-dx, dy]];
-    const choices = positions.map(([ox, oy]) => ({
-      cx: Math.max(width / 2 + 3, Math.min(597 - width / 2, x + ox)),
-      cy: Math.max(height / 2 + 3, Math.min(597 - height / 2, y + oy)),
-    }));
-    const fits = ({ cx, cy }) => placed.every(b =>
-      Math.abs(cx - b.cx) >= (width + b.width) / 2 + 2 || Math.abs(cy - b.cy) >= height + 2);
-    // Giữ giao điểm của các nước gợi ý lân cận không bị nhãn che.
-    const clearPoints = ({ cx, cy }) => anchors.every(p =>
-      Math.abs(cx - p.x) >= width / 2 + 4 || Math.abs(cy - p.y) >= height / 2 + 4);
-    const { cx, cy } = choices.find(p => fits(p) && clearPoints(p)) ?? choices.find(fits) ?? choices[0];
-    placed.push({ cx, cy, width });
+function scoreBadges(candidates, n, position, step) {
+  const radius = Math.min(18, step * .36), font = Math.min(15, radius * 1.05);
+  const fitWidth = radius * 2 - 4;
+  return candidates.map(({ move, delta }) => {
+    const point = fromGtp(move, n);
+    if (!point || delta == null) return "";
+    const x = position(point[0]), y = position(point[1]), label = formatCandidateDelta(delta);
+    const squeeze = label.length * font * .62 > fitWidth
+      ? ` textLength="${fitWidth}" lengthAdjust="spacingAndGlyphs"` : "";
     return `<g class="candidate-badge ${candidateTone(delta)}" data-score-point="${esc(move)}">`
-      + `<path d="M${x} ${y}L${cx} ${cy}"/>`
-      + `<rect x="${cx - width / 2}" y="${cy - height / 2}" width="${width}" height="${height}" rx="5"/>`
-      + `<text x="${cx}" y="${cy}" font-size="${font}" text-anchor="middle" dominant-baseline="central">${label}</text></g>`;
+      + `<circle cx="${x}" cy="${y}" r="${radius}"/>`
+      + `<text x="${x}" y="${y}" font-size="${font}" text-anchor="middle" dominant-baseline="central"${squeeze}>${label}</text></g>`;
   }).join("");
 }
 
@@ -192,12 +177,11 @@ export function drawBoard(svg, game, t, opts = {}) {
   if (hints) {
     const { candidates, best } = showScores ? candidateAnalysis(game, t) : { candidates: [], best: res?.[t]?.best };
     const playedPoint = fromGtp(moves[t]?.[1], n);
-    s += ring(playedPoint, "next-move", 0.43);
-    s += ring(fromGtp(best, n), "best-move", 0.29);
-    for (const { move } of candidates) {
-      if (move !== best) s += ring(fromGtp(move, n), "candidate-move", 0.29);
+    if (!candidates.some(c => c.move === best && c.delta != null)) {
+      s += ring(fromGtp(best, n), "best-move", 0.29);
     }
-    s += scoreBadges(candidates, n, P, c, playedPoint);
+    s += scoreBadges(candidates, n, P, c);
+    s += ring(playedPoint, "next-move", 0.49);
   }
   svg.innerHTML = s;
 }

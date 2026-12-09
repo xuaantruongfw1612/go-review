@@ -127,7 +127,12 @@ const jobUi = initJobs({
     redraw();
     return true;
   },
-  onBusy() { if (S) $("analyzePosition").disabled = !S.id || jobUi.isBusy(); },
+  onBusy() {
+    if (S) {
+      $("analyzePosition").disabled = !S.id || jobUi.isBusy();
+      study.updateHintButton();
+    }
+  },
 });
 
 $("home").onclick = () => go(0);

@@ -96,8 +96,9 @@ riêng từng thế vẫn được giữ khi phân tích lại.
 - Mở lại ván đã lưu để tiếp tục ở thế đang xem dở. Có thể đọc ván khác trong lúc
   KataGo chạy. Tiến độ và nút dừng nằm ở khung nhập SGF.
 - Trong **Phân tích thế cờ**, chọn một phương án của KataGo để phát biến cờ.
-  Nhãn có dấu cộng hoặc trừ trên bàn cho biết chênh lệch điểm ước tính của
-  bên sắp đi so với nước đã đánh. Ở thế cuối, nhãn so với điểm của thế hiện tại.
+  Số trong vòng tròn là chênh lệch điểm ước tính của bên sắp đi so với nước
+  đã đánh. Vòng xanh cộng điểm, vòng đỏ mất điểm. Có thể hiện thêm hai nước
+  mất điểm mà KataGo đã chấm. Ở thế cuối, điểm được so với thế hiện tại.
   Nút **Phân tích kỹ thế này** chạy 200 lượt tìm kiếm cho đúng thế đang xem
   và bổ sung kết quả riêng cho thế đó. Dùng nút này cho những ván cũ thiếu biến.
 - Chọn bên Đen hoặc Trắng rồi bấm **Tự đoán nước** để luyện các thế từng mất
@@ -108,6 +109,9 @@ riêng từng thế vẫn được giữ khi phân tích lại.
   luân phiên hai bên. Bạn cũng có thể nhập toạ độ như `D4` và nhấn Enter.
   Dùng **Lùi nước**, **Bỏ lượt** hoặc **Đặt lại** khi thử biến. Bấm **Về ván gốc**
   hoặc Esc để đóng biến tạm và trở về đúng thế ban đầu.
+  Bấm **Gợi ý** khi muốn KataGo xem thế đang thử. Mỗi yêu cầu dùng 24 lượt
+  tìm kiếm với cấu hình 4 luồng. Vòng đỏ ở chế độ này so với nước có điểm
+  cao nhất KataGo tìm được, và gợi ý sẽ ẩn khi chuyển sang thế khác.
 - Trong **Ghi chú và ghim thế cờ**, lưu ghi chú cho thế đang xem hoặc ghim thế
   đó để quay lại nhanh. Ghi chú, ghim và vị trí xem được lưu cùng ván trên máy chủ.
  

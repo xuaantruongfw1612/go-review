@@ -25,18 +25,21 @@ def _entry(entry, size):
     best = entry.get("best")
     if best is not None and not jobs._valid_point(best, size, allow_pass=True):
         return False
+    if "playedLead" in entry and not jobs._number(entry["playedLead"], -1e10, 1e10):
+        return False
     own = entry.get("own")
     if own is not None and (not isinstance(own, list) or len(own) != size * size
                             or not all(jobs._number(v, -100, 100) for v in own)):
         return False
     candidates = entry.get("candidates", [])
-    if not isinstance(candidates, list) or len(candidates) > 3:
+    if not isinstance(candidates, list) or len(candidates) > config.CANDIDATE_COUNT + config.EXTRA_CANDIDATE_COUNT:
         return False
     for candidate in candidates:
         if not isinstance(candidate, dict):
             return False
         move, line = candidate.get("move"), candidate.get("line")
-        if (not isinstance(line, list) or not 1 <= len(line) <= 12 or line[0] != move
+        if (type(candidate.get("extra", False)) is not bool
+                or not isinstance(line, list) or not 1 <= len(line) <= 12 or line[0] != move
                 or not all(jobs._valid_point(p, size, allow_pass=True) for p in line)
                 or not jobs._number(candidate.get("wr"), 0, 1)
                 or not jobs._number(candidate.get("lead"), -1e10, 1e10)):

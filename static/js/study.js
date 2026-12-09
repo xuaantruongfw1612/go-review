@@ -4,6 +4,7 @@ import { buildGame } from "./game.js";
 import { fromGtp, isGtpCoordinate, nextPlayer, opponent, play } from "./go.js";
 import { boardPoint } from "./board-view.js";
 import { startTrial, playTrialMove, rewindTrial } from "./trial.js";
+import * as api from "./api.js";
 
 const SIDE = { B: "Đen", W: "Trắng" };
 const moveName = point => point === "pass" ? "bỏ lượt" : point;
@@ -22,7 +23,7 @@ export function variationGame(game, turn, line) {
 
 export function initStudy({ getGame, jump, redraw, stopPlayback, analyze, isBusy, message }) {
   let practice = null, variation = null, variationTimer = null;
-  let trial = null;
+  let trial = null, hintRequest = null;
 
   const stopVariation = () => {
     clearInterval(variationTimer);
@@ -36,6 +37,69 @@ export function initStudy({ getGame, jump, redraw, stopPlayback, analyze, isBusy
     redraw();
   };
 
+  function hintStatus(text) {
+    $("trialHintStatus").textContent = text;
+    $("trialHintStatus").hidden = !text;
+  }
+
+  function updateHintButton() {
+    $("trialHint").disabled = Boolean(trial && (hintRequest || trial.hint || isBusy()));
+  }
+
+  function clearHint() {
+    const previous = hintRequest;
+    hintRequest = null;
+    if (previous?.id) api.cancel(previous.id).catch(() => {});
+    if (trial) delete trial.hint;
+    hintStatus("");
+  }
+
+  async function requestHint() {
+    if (!trial || hintRequest || trial.hint || isBusy()) return;
+    const request = {};
+    hintRequest = request;
+    updateHintButton();
+    hintStatus("Đang tìm gợi ý…");
+    try {
+      const { id } = await api.analyzeTrial({ size: trial.n, komi: trial.komi, rules: trial.rules,
+        initialStones: trial.init, moves: trial.moves, nextPlayer: trial.next });
+      if (typeof id !== "string") throw new Error("Máy chủ không trả ID phân tích.");
+      if (hintRequest !== request) { api.cancel(id).catch(() => {}); return; }
+      request.id = id;
+      while (hintRequest === request) {
+        const { state, res, error } = await api.status(id);
+        if (hintRequest !== request) return;
+        if (state === "done") {
+          const result = res?.[0];
+          if (!result?.candidates?.length) { hintStatus("KataGo chưa có gợi ý ở thế này."); return; }
+          trial.hint = result;
+          const { candidates, reference } = candidateAnalysis(trial, trial.moves.length);
+          const pass = candidates.find(c => c.move === "pass");
+          hintStatus("Điểm ước tính " + reference + "." +
+            (pass?.delta != null ? " Bỏ lượt: " + formatCandidateDelta(pass.delta) + " điểm." : ""));
+          redraw();
+          return;
+        }
+        if (state === "error" || state === "cancelled")
+          throw new Error(error || "Đã dừng tìm gợi ý.");
+        if (!["queued", "running", "cancelling"].includes(state))
+          throw new Error("Trạng thái tìm gợi ý không hợp lệ.");
+        hintStatus(state === "queued" ? "Đang chờ KataGo…" : "Đang tìm gợi ý…");
+        await new Promise(resolve => setTimeout(resolve, 400));
+      }
+    } catch (err) {
+      if (hintRequest === request) {
+        if (request.id) api.cancel(request.id).catch(() => {});
+        hintStatus(err.message);
+      }
+    } finally {
+      if (hintRequest === request) {
+        hintRequest = null;
+        updateHintButton();
+      }
+    }
+  }
+
   function render(game) {
     $("studyCard").hidden = Boolean(practice || trial);
     $("moveControls").hidden = Boolean(practice || variation || trial);
@@ -44,6 +108,7 @@ export function initStudy({ getGame, jump, redraw, stopPlayback, analyze, isBusy
     $("trialControls").hidden = !trial;
     $("board").classList.toggle("can-play", Boolean(trial || (practice && !practice.revealed)));
     $("analyzePosition").disabled = !game.id || isBusy();
+    updateHintButton();
     if (trial) {
       const count = trial.moves.length - trial.start;
       $("trialUndo").disabled = $("trialReset").disabled = count === 0;
@@ -177,12 +242,14 @@ export function initStudy({ getGame, jump, redraw, stopPlayback, analyze, isBusy
       $("trialStatus").textContent = err.message + " Đến lượt " + SIDE[trial.next] + ".";
       return;
     }
+    clearHint();
     $("trialPoint").value = "";
     redraw();
   }
 
   function rewind(turn) {
-    if (!trial) return;
+    if (!trial || turn < trial.start || turn >= trial.moves.length) return;
+    clearHint();
     rewindTrial(trial, turn);
     redraw();
   }
@@ -201,7 +268,9 @@ export function initStudy({ getGame, jump, redraw, stopPlayback, analyze, isBusy
   $("trialPass").onclick = () => tryMove("pass");
   $("trialUndo").onclick = () => rewind(trial.moves.length - 1);
   $("trialReset").onclick = () => rewind(trial.start);
+  $("trialHint").onclick = requestHint;
   $("trialClose").onclick = () => {
+    clearHint();
     trial = null;
     redraw();
     $("trialStart").focus({ preventScroll: true });
@@ -221,11 +290,12 @@ export function initStudy({ getGame, jump, redraw, stopPlayback, analyze, isBusy
 
   return {
     render,
-    reset() { resetVariation(); practice = trial = null; },
-    onNavigate() { resetVariation(); trial = null; },
+    updateHintButton,
+    reset() { resetVariation(); clearHint(); practice = trial = null; },
+    onNavigate() { resetVariation(); if (trial) clearHint(); trial = null; },
     isThinking: () => Boolean(practice || trial),
     board(game) {
-      if (trial) return { game: trial, turn: trial.moves.length, hints: false, own: false, trial: true };
+      if (trial) return { game: trial, turn: trial.moves.length, hints: Boolean(trial.hint), own: false, trial: true };
       if (variation) return { game: variation.game, turn: variation.turn, hints: false, own: false };
       const hints = !practice || practice.revealed;
       return { game, turn: game.t, hints, own: hints, showScores: !practice };

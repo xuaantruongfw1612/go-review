@@ -37,6 +37,7 @@ export const getGame = id => request("/game?id=" + enc(id));
 export const deleteGame = id => post("/delete?id=" + enc(id));
 export const renameGame = (id, name) => post("/rename?id=" + enc(id), { name });
 export const analyzePosition = (id, turn) => post("/position?id=" + enc(id), { turn });
+export const analyzeTrial = body => post("/trial-hints", body);
 export const updateReview = (id, patch) => post("/review?id=" + enc(id), patch, { keepalive: true });
 export const restoreLibrary = (file, apply = false) => request("/restore?apply=" + Number(apply), {
   method: "POST", body: file, headers: { "Content-Type": "application/json" },

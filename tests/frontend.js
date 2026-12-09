@@ -198,12 +198,34 @@ test("candidate scores appear only at suggestions with coordinates and respect h
   const svg = {};
   drawBoard(svg, game, 0);
   equal(svg.innerHTML.includes('data-score-point="E5"'), true);
+  equal(svg.innerHTML.includes('class="candidate-badge point-gain" data-score-point="E5"><circle'), true);
   equal(svg.innerHTML.includes('data-score-point="pass"'), false);
   equal(boardAnnotation(game, 0, "E5"), "E5\nKataGo gợi ý · +3.5 điểm so với nước đã đánh");
   drawBoard(svg, game, 0, { hints: false });
   equal(svg.innerHTML.includes("candidate-badge"), false);
   drawBoard(svg, game, 0, { hints: true, showScores: false });
   equal(svg.innerHTML.includes("candidate-badge"), false);
+});
+
+test("extra losing points show using the scored move as baseline and keep positive extras hidden", () => {
+  const game = buildGame(parseSgf("(;SZ[9];B[aa])"));
+  game.res = [{ lead: 1, playedLead: 2, best: "B5", candidates: [
+    { move: "B5", lead: 3 }, { move: "C5", lead: -1, extra: true }, { move: "D5", lead: 4, extra: true },
+  ] }, { lead: 6 }];
+  const svg = {};
+  drawBoard(svg, game, 0);
+  equal(candidateAnalysis(game, 0).candidates.map(c => [c.move, c.delta]), [["B5", 1], ["C5", -3]]);
+  equal(svg.innerHTML.includes('class="candidate-badge point-loss" data-score-point="C5"><circle'), true);
+  equal(svg.innerHTML.includes('data-score-point="D5"'), false);
+});
+
+test("trial hints compare White's alternatives to the best score found", () => {
+  const game = buildGame(parseSgf("(;SZ[9];B[aa])"));
+  const trial = startTrial(game, 1);
+  trial.hint = { lead: 4, comparisonLead: 3, best: "D4",
+    candidates: [{ move: "D4", lead: 3 }, { move: "E4", lead: 7 }] };
+  equal(candidateAnalysis(trial, 1).candidates.map(c => c.delta), [0, -4]);
+  equal(boardAnnotation(trial, 1, "E4", { trial: true }), "E4\nNếu đi ở đây · −4.0 điểm so với nước tốt nhất theo điểm");
 });
 
 test("captures a surrounded stone", () => {

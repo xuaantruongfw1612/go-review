@@ -98,7 +98,7 @@ class Handler(BaseHTTPRequestHandler):
         gid = (parse_qs(u.query).get("id") or [""])[0]
         route = {"/analyze": self._analyze, "/delete": self._delete,
                  "/rename": self._rename, "/cancel": self._cancel, "/position": self._position,
-                 "/review": self._review, "/restore": self._restore}.get(u.path)
+                 "/review": self._review, "/restore": self._restore, "/trial-hints": self._trial_hints}.get(u.path)
         if route is None:
             return self._json(404, {"error": "không tìm thấy"})
         try:
@@ -134,6 +134,10 @@ class Handler(BaseHTTPRequestHandler):
         if review is None:
             return self._json(404, {"error": "không tìm thấy ván đã lưu"})
         self._json(200, review)
+
+    def _trial_hints(self, body, _gid):
+        req = jobs.validate(body, trial=True)
+        self._json(200, {"id": jobs.submit(req)})
 
     def _restore(self, body, _gid):
         apply = parse_qs(urlparse(self.path).query).get("apply") == ["1"]

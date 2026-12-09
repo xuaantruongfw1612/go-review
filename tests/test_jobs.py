@@ -168,6 +168,35 @@ class JobTests(unittest.TestCase):
         self.assertEqual(save.call_args.args[2]["candidates"][0]["line"], ["A1", "B1"])
         self.assertEqual(save.call_args.args[2]["analysisVisits"], config.VISITS_MAX)
 
+    def test_trial_hints_use_four_search_threads_and_are_not_archived(self):
+        req = jobs.validate({"size": 5, "moves": [], "initialStones": [["B", "C3"]], "nextPlayer": "W"},
+                            trial=True)
+        job = new_job()
+        script = (
+            'assert query["initialPlayer"] == "W" and query["analyzeTurns"] == [0]\n'
+            'assert query["maxVisits"] == 24 and query["overrideSettings"]["numSearchThreads"] == 4\n'
+            'assert not query["includeOwnership"]\n'
+            'emit(0, moveInfos=[{"move": "A1", "winrate": 0.4, "scoreLead": -2},'
+            '{"move": "B1", "winrate": 0.4, "scoreLead": -3}])\n'
+        )
+        with patch.object(config, "KATAGO", shlex.join([sys.executable, "-u", "-c", ENGINE + script])), \
+                patch.object(storage, "save") as save, patch.object(storage, "save_position") as save_position:
+            jobs._run(job, req)
+            save.assert_not_called()
+            save_position.assert_not_called()
+        self.assertEqual(job["state"], "done")
+        self.assertEqual(job["result"][0]["best"], "B1")
+        self.assertEqual(job["result"][0]["comparisonLead"], -3)
+
+    def test_extra_candidates_keeps_played_score_from_full_katago_result(self):
+        options = [("A5", -2), ("A4", -1), ("A3", 2), ("B4", 3), ("D4", 10), ("E5", 9), ("C5", 4)]
+        response = {"rootInfo": {"winrate": .5, "scoreLead": 0},
+                    "moveInfos": [{"move": m, "scoreLead": pts, "winrate": .5} for m, pts in options]}
+        result = jobs._entry(response, 5, "W", "B4", False)
+        self.assertEqual(result["playedLead"], 3)
+        self.assertEqual([c["move"] for c in result["candidates"]], ["A5", "A4", "A3", "D4", "E5"])
+        self.assertTrue(all(c["extra"] for c in result["candidates"][3:]))
+
     def test_timeouts_are_independent_of_engine_messages(self):
         script = "while True:\n print('engine heartbeat', flush=True)\n time.sleep(0.02)\n"
         command = shlex.join([sys.executable, "-u", "-c", ENGINE + script])
