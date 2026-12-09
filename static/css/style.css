@@ -68,9 +68,10 @@ button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid 
 .point-loss{--point-bg:#fce9e8;--point-ink:#9d2427}
 .point-even{--point-bg:#f4f2eb;--point-ink:#504a3a}
 #board .next-move{pointer-events:none}
-#board .candidate-badge.point-gain{--circle-bg:#def1d8;--circle-ink:#205c2a}
-#board .candidate-badge.point-loss{--circle-bg:rgb(255 219 224 / .8);--circle-ink:#8f1e28}
-#board .candidate-badge circle{fill:var(--circle-bg,var(--point-bg));stroke:var(--circle-ink,var(--point-ink));stroke-width:1.6}
+#board .candidate-badge.point-gain{--circle-bg:#2f9e44;--circle-stroke:#165923;--circle-ink:#fff}
+#board .candidate-badge.point-loss{--circle-bg:#e03131;--circle-stroke:#8a1515;--circle-ink:#fff}
+#board .candidate-badge.point-even{--circle-bg:#1971c2;--circle-stroke:#0d4275;--circle-ink:#fff}
+#board .candidate-badge circle{fill:var(--circle-bg,var(--point-bg));stroke:var(--circle-stroke,var(--circle-ink,var(--point-ink)));stroke-width:1.4}
 #board .candidate-badge text{fill:var(--circle-ink,var(--point-ink));font-weight:700;pointer-events:none}
 #stage .ctl{width:100%}
 #viewer>.ctl{width:100%}

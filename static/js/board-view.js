@@ -89,14 +89,16 @@ export function initBoardHover(svg, tooltip, getFrame) {
 }
 
 function scoreBadges(candidates, n, position, step) {
-  const radius = Math.min(18, step * .36), font = Math.min(15, radius * 1.05);
-  const fitWidth = radius * 2 - 4;
+  const radius = Math.min(18, step * .38), baseFont = Math.min(15, radius * .96);
+  const fitWidth = radius * 2 - 4.4;
   return candidates.map(({ move, delta }) => {
     const point = fromGtp(move, n);
     if (!point || delta == null) return "";
     const x = position(point[0]), y = position(point[1]), label = formatCandidateDelta(delta);
-    const squeeze = label.length * font * .62 > fitWidth
-      ? ` textLength="${fitWidth}" lengthAdjust="spacingAndGlyphs"` : "";
+    const scale = label.length <= 3 ? .94 : label.length === 4 ? .76 : .64;
+    const font = Number((baseFont * scale).toFixed(2));
+    const squeeze = label.length * font * .54 > fitWidth
+      ? ` textLength="${fitWidth.toFixed(1)}" lengthAdjust="spacingAndGlyphs"` : "";
     return `<g class="candidate-badge ${candidateTone(delta)}" data-score-point="${esc(move)}">`
       + `<circle cx="${x}" cy="${y}" r="${radius}"/>`
       + `<text x="${x}" y="${y}" font-size="${font}" text-anchor="middle" dominant-baseline="central"${squeeze}>${label}</text></g>`;
