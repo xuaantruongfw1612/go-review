@@ -1,6 +1,6 @@
 // Các khung thông tin bên cạnh bàn cờ: thông tin nước, thống kê, danh sách, chú giải
 import { esc, f1 } from "./util.js";
-import { LEVELS, PHASES, computeStats, levelOf, phaseBounds } from "./analysis.js";
+import { LEVELS, PHASES, candidateAnalysis, computeStats, levelOf, phaseBounds } from "./analysis.js";
 
 const SIDE = { B: "Đen", W: "Trắng" };
 const dot = css => `<span class="dot" style="background:${css}"></span>`;
@@ -11,7 +11,9 @@ export function renderInfo(el, game, t) {
   let h = `<span class="scoreline">Nước ${t}/${moves.length} · ${who} hơn ${f1(Math.abs(r.lead))} điểm · Đen thắng ${(r.wr * 100).toFixed(0)}%</span>`;
   if (t < moves.length) {
     const lv = levelOf(loss[t]);
-    h += `<span class="mute">Vòng xanh dương liền: AI gợi ý ${esc(r.best || "pass")}. Vòng đen nét đứt: nước đã đánh ${esc(moves[t][1])} `
+    const { best } = candidateAnalysis(game, t);
+    const suggestion = best ? ` KataGo ưu tiên ${esc(best === "pass" ? "bỏ lượt" : best)}.` : "";
+    h += `<span class="mute">Vòng xanh lục là nước gợi ý.${suggestion} Vòng cam nét đứt là nước đã đánh ${esc(moves[t][1])} `
       + `(${SIDE[moves[t][0]]}, mất ${f1(loss[t])} điểm) · ${lv.min ? dot(lv.css) : ""}<b>${lv.label}</b></span>`;
   }
   el.innerHTML = h;

@@ -1,5 +1,8 @@
 // Luật cờ vây cơ bản (bắt quân) và đổi toạ độ SGF <-> GTP
 export const LETTERS = "ABCDEFGHJKLMNOPQRST";   // bỏ chữ I
+export const isGtpCoordinate = m => typeof m === "string" && /^[A-HJ-T](?:[1-9]|1[0-9])$/.test(m);
+export const opponent = color => color === "B" ? "W" : "B";
+export const nextPlayer = (moves, turn) => moves[turn]?.[0] ?? opponent(moves[turn - 1]?.[0] ?? "W");
 
 const neighbors = (i, n) => {
   const x = i % n, y = (i / n) | 0, r = [];

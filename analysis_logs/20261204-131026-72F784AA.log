@@ -1,0 +1,37 @@
+2026-12-04 13:10:26+0000: Running with following config:
+logDir = analysis_logs
+maxVisits = 500
+nnCacheSizePowerOfTwo = 20
+nnMaxBatchSize = 8
+nnMutexPoolSizePowerOfTwo = 17
+nnRandomize = true
+numAnalysisThreads = 4
+numSearchThreads = 1
+reportAnalysisWinratesAs = BLACK
+
+2026-12-04 13:10:26+0000: Analysis Engine starting...
+2026-12-04 13:10:26+0000: KataGo v1.18.2
+2026-12-04 13:10:26+0000: nnRandSeed0 = 6544202228977642562
+2026-12-04 13:10:26+0000: After dedups: nnModelFile0 = /home/ubuntu/katago-models/b15c192.bin.gz useFP16 auto
+2026-12-04 13:10:26+0000: Initializing neural net buffer to be size 19 * 19 allowing smaller boards
+2026-12-04 13:10:27+0000: Eigen (CPU) backend thread 0: Model version 8
+2026-12-04 13:10:27+0000: Eigen (CPU) backend thread 0: Model name: g170-b15c192-s1672170752-d466197061 (convnet, 9930951 params)
+2026-12-04 13:10:27+0000: Eigen (CPU) backend thread 1: Model version 8
+2026-12-04 13:10:27+0000: Eigen (CPU) backend thread 1: Model name: g170-b15c192-s1672170752-d466197061 (convnet, 9930951 params)
+2026-12-04 13:10:27+0000: Eigen (CPU) backend thread 2: Model version 8
+2026-12-04 13:10:27+0000: Eigen (CPU) backend thread 2: Model name: g170-b15c192-s1672170752-d466197061 (convnet, 9930951 params)
+2026-12-04 13:10:27+0000: Eigen (CPU) backend thread 3: Model version 8
+2026-12-04 13:10:27+0000: Eigen (CPU) backend thread 3: Model name: g170-b15c192-s1672170752-d466197061 (convnet, 9930951 params)
+2026-12-04 13:10:27+0000: Loaded config /home/ubuntu/katago-models/analysis.cfg
+2026-12-04 13:10:27+0000: Loaded model /home/ubuntu/katago-models/b15c192.bin.gz
+2026-12-04 13:10:27+0000: Analyzing up to 4 positions at a time in parallel
+2026-12-04 13:10:27+0000: Started, ready to begin handling requests
+2026-12-04 13:12:06+0000: /home/ubuntu/katago-models/b15c192.bin.gz
+2026-12-04 13:12:06+0000: NN rows: 3475
+2026-12-04 13:12:06+0000: NN batches: 3365
+2026-12-04 13:12:06+0000: NN avg batch size: 1.03269
+2026-12-04 13:12:06+0000: GPU -1 finishing, processed 868 rows 843 batches
+2026-12-04 13:12:06+0000: GPU -1 finishing, processed 868 rows 846 batches
+2026-12-04 13:12:06+0000: GPU -1 finishing, processed 872 rows 843 batches
+2026-12-04 13:12:06+0000: GPU -1 finishing, processed 867 rows 833 batches
+2026-12-04 13:12:06+0000: All cleaned up, quitting

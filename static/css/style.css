@@ -16,9 +16,11 @@ button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid 
 .ctl{margin-top:8px;justify-content:center}
 
 /* Cột quản lý ván */
-.left-column{display:flex;flex-direction:column;gap:12px;min-width:0;min-height:0}
+.left-column{display:flex;flex-direction:column;gap:12px;min-width:0;min-height:0;overflow-y:auto}
 .page-heading p{margin:0;line-height:1.35}
 .upload-card{display:flex;flex-direction:column;gap:10px}
+.file-drop{min-width:0;padding:9px;border:1px dashed var(--line);border-radius:5px}
+.file-drop.drag-over{border-color:var(--acc);background:var(--score-bg)}
 .file-picker{position:relative;display:grid;grid-template-columns:auto minmax(0,1fr);align-items:center;gap:8px}
 .file-picker input{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;clip-path:inset(50%)}
 .file-pick{display:inline-block;padding:6px 10px;border:1px solid var(--line);border-radius:4px;background:var(--card);cursor:pointer;white-space:nowrap}
@@ -32,8 +34,17 @@ button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid 
 #confirmFile:hover{background:#237032}
 #stopAnalysis{background:#c92a2a;border-color:#c92a2a;color:#fff}
 #stopAnalysis:hover{background:#a61e1e}
-#savedBox{display:flex;flex:none;flex-direction:column;min-height:0;max-height:220px;overflow:hidden}
+#analysisStatus,#duplicateText,#restoreStatus{margin:0}
+#duplicateText{margin-bottom:6px}
+#restoreStatus:not(:empty){margin:8px 0}
+#backupCard a{color:var(--acc)}
+#savedBox{flex:none;min-height:0}
 #savedBox[open]>summary{margin-bottom:6px}
+.saved-filters{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;margin-bottom:6px}
+.saved-filters input,.saved-filters button{grid-column:1/-1}
+.saved-filters input{width:100%;min-width:0;padding:6px 10px;border:1px solid var(--line);border-radius:4px;background:var(--card);color:var(--ink);font:inherit}
+.saved-filters select{width:100%;min-width:0}
+.saved-filters button{justify-self:start}
 #saved{min-height:0;max-height:160px;overflow-y:auto}
 #saved .it{display:flex;border-bottom:1px solid var(--line)}
 #saved .open{flex:1;min-width:0;text-align:left;border:0;border-radius:0}
@@ -53,10 +64,29 @@ button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid 
 #board{display:block;width:100%;max-width:100%;max-height:calc(100vh - 140px);height:auto;aspect-ratio:1/1;object-fit:contain;border-radius:4px}
 #board .next-move{fill:none;stroke:#c2410c;stroke-width:3;stroke-dasharray:5 4}
 #board .best-move{fill:none;stroke:#0f766e;stroke-width:3}
+#board .candidate-move{fill:none;stroke:#0f766e;stroke-width:2}
+.point-gain{--point-bg:#e5f5eb;--point-ink:#165735}
+.point-loss{--point-bg:#fce9e8;--point-ink:#9d2427}
+.point-even{--point-bg:#f4f2eb;--point-ink:#504a3a}
+#board .candidate-badge path{stroke:var(--point-ink);stroke-width:1.8;pointer-events:none}
+#board .candidate-badge rect{fill:var(--point-bg);stroke:var(--point-ink);stroke-width:1.5}
+#board .candidate-badge text{fill:var(--point-ink);font-weight:700;pointer-events:none}
 #stage .ctl{width:100%}
 #viewer>.ctl{width:100%}
 #viewer .ctl{gap:4px}
 #viewer button,#viewer select{min-height:36px;padding:4px 6px;font-size:13.5px}
+#practiceControls,#trialControls{width:100%;text-align:center}
+#practiceStatus,#trialStatus{margin:4px 0}
+#practicePoint,#trialPoint{width:4em;padding:6px;border:1px solid var(--line);border-radius:4px;background:var(--card);color:var(--ink);font:inherit}
+#board.can-play{cursor:crosshair}
+#boardTooltip{position:fixed;z-index:21;pointer-events:none;white-space:pre-line;overflow-wrap:anywhere;max-width:min(280px,calc(100vw - 16px));padding:6px 9px;border-radius:5px;background:var(--ink);color:var(--bg);font-size:13px;box-shadow:0 2px 9px #0003}
+#candidates{display:grid;gap:4px;margin-bottom:8px}
+#candidates button{text-align:left}
+#candidates .point-value{display:inline-block;padding:0 4px;border-radius:3px;background:var(--point-bg);color:var(--point-ink);font-weight:600}
+.practice-start{margin-top:8px}
+#markTurn[aria-pressed="true"]{color:var(--acc);border-color:var(--acc)}
+#noteLabel{display:block;margin-top:8px}
+#turnNote{display:block;width:100%;font:inherit;color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:4px;padding:6px;resize:vertical;margin-bottom:5px}
 #home,#prev,#next,#end{flex:1 1 48px;min-width:48px}
 #focusExit{display:none}
 
@@ -106,7 +136,7 @@ body.focus #focusExit{display:inline-block}
   .left-column{grid-row:1 / span 2}
   .board-column,.right-column{grid-column:2}
   .right-column{grid-row:2}
-  #savedBox{flex:none;min-height:0;max-height:220px}
+  .left-column{overflow:visible}
   #stage{width:min(100%,70vh)}
   #board{width:100%;max-height:none}
   #viewer{width:100%;height:auto}
@@ -116,7 +146,6 @@ body.focus #focusExit{display:inline-block}
   main{grid-template-columns:minmax(0,1fr);padding:12px;gap:12px}
   .left-column{grid-row:auto}
   .board-column,.right-column{grid-column:1;grid-row:auto}
-  #savedBox{flex:none;min-height:0;max-height:220px}
   #viewer{padding:8px}
   #stage{width:min(100%,85vw)}
 }

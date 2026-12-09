@@ -1,31 +1,46 @@
 #!/usr/bin/env python3
 """Máy chủ phân tích ván cờ vây. Chạy: python3 server.py
-Chỉ lắng nghe 127.0.0.1 (truy cập qua SSH tunnel). Xem README.md."""
+Chỉ lắng nghe 127.0.0.1. Xem hướng dẫn truy cập từ xa trong README.md."""
 import errno
+import shlex
+import signal
+import subprocess
 from http.server import ThreadingHTTPServer
 
-from backend import config, storage
+from backend import config, jobs, storage
 from backend.handler import Handler
 
 
 def open_server():
-    """Mở máy chủ ở config.PORT; cổng đang bị chiếm thì tự +1 thử cổng kế tiếp."""
-    last = config.PORT + config.PORT_TRIES - 1
-    for port in range(config.PORT, last + 1):
-        try:
-            return ThreadingHTTPServer((config.HOST, port), Handler)
-        except OSError as e:
-            if e.errno != errno.EADDRINUSE:
-                raise
-            print(f"Cổng {port} đang được dùng, thử {port + 1}", flush=True)
-    raise SystemExit(f"Không còn cổng trống từ {config.PORT} đến {last}")
+    try:
+        return ThreadingHTTPServer((config.HOST, config.PORT), Handler)
+    except OSError as e:
+        if e.errno == errno.EADDRINUSE:
+            raise SystemExit(f"Cổng {config.PORT} đang được dùng. Đổi GOREVIEW_PORT và cổng đích nếu bạn dùng chuyển tiếp cổng.") from None
+        raise
+
+
+def handle_sigterm(_sig, _frame):
+    raise KeyboardInterrupt
 
 
 def main():
+    if min(config.IDLE_TIMEOUT, config.JOB_TIMEOUT) <= 0:
+        raise SystemExit("GOREVIEW_IDLE_TIMEOUT và GOREVIEW_JOB_TIMEOUT phải lớn hơn 0.")
+    if config.KATAGO == config.DEFAULT_KATAGO:
+        check = subprocess.run([*shlex.split(config.DEFAULT_KATAGO), "--check"], check=False)
+        if check.returncode:
+            print("KataGo chưa sẵn sàng. Vẫn có thể mở các ván đã lưu.", flush=True)
     storage.init()
-    server = open_server()
-    print(f"Mở http://{config.HOST}:{server.server_port} (qua SSH tunnel)", flush=True)
-    server.serve_forever()
+    signal.signal(signal.SIGTERM, handle_sigterm)
+    with open_server() as server:
+        print(f"Địa chỉ nội bộ http://{config.HOST}:{server.server_port}", flush=True)
+        try:
+            server.serve_forever()
+        except KeyboardInterrupt:
+            pass
+        finally:
+            jobs.shutdown()
 
 
 if __name__ == "__main__":

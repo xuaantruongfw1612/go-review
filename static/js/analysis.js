@@ -1,4 +1,5 @@
 // Tính điểm mất, phân loại mức sai và thống kê. Không đụng tới giao diện.
+import { fromGtp, nextPlayer } from "./go.js";
 
 // Mức sai theo điểm mất của một nước (min = ngưỡng dưới)
 export const LEVELS = [
@@ -15,11 +16,53 @@ export function levelOf(loss) {
   return r;
 }
 
+export function validateResults(res, n, moveCount) {
+  if (!Array.isArray(res) || res.length !== moveCount + 1)
+    throw new Error("Kết quả phân tích thiếu hoặc thừa thế cờ.");
+  for (const r of res) {
+    if (!r || !Number.isFinite(r.lead) || !Number.isFinite(r.wr) || r.wr < 0 || r.wr > 1)
+      throw new Error("Kết quả chênh lệch điểm hoặc xác suất thắng không hợp lệ.");
+    if (r.own != null && (!Array.isArray(r.own) || r.own.length !== n * n
+        || r.own.some(v => !Number.isFinite(v) || Math.abs(v) > 100)))
+      throw new Error("Dữ liệu lãnh thổ không hợp lệ.");
+    if (r.best != null && r.best !== "pass") {
+      if (typeof r.best !== "string" || !/^[A-HJ-T](?:[1-9]|1[0-9])$/.test(r.best))
+        throw new Error("Toạ độ gợi ý không hợp lệ.");
+      const [x, y] = fromGtp(r.best, n);
+      if (x < 0 || x >= n || y < 0 || y >= n) throw new Error("Toạ độ gợi ý nằm ngoài bàn cờ.");
+    }
+  }
+}
+
 // Điểm mất của từng nước = phần chênh lệch điểm bị giảm đi sau nước đó (theo bên đi)
 export const computeLoss = (moves, res) => moves.map(([c], i) => {
   const a = res[i].lead, b = res[i + 1].lead;
   return Math.max(0, c === "B" ? a - b : b - a);
 });
+
+export function candidateAnalysis(game, turn) {
+  const result = game.details?.[turn] ?? game.res?.[turn];
+  const options = Array.isArray(result?.candidates) ? result.candidates : [];
+  const side = nextPlayer(game.moves, turn);
+  const played = game.moves[turn]?.[1];
+  // Ưu tiên điểm của nước đã đánh trong cùng lượt tìm kiếm nếu KataGo có trả về.
+  const baseline = played
+    ? options.find(c => c.move === played)?.lead ?? game.res?.[turn + 1]?.lead
+    : result?.lead;
+  const candidates = options.map(candidate => {
+    const difference = (candidate.lead - baseline) * (side === "B" ? 1 : -1);
+    return { ...candidate, delta: Number.isFinite(difference) ? Number(difference.toFixed(1)) : null };
+  });
+  return { side, candidates, best: result?.best ?? candidates[0]?.move ?? game.res?.[turn]?.best,
+    depth: result?.analysisVisits, reference: played ? "so với nước đã đánh" : "so với thế hiện tại" };
+}
+
+export function formatCandidateDelta(delta) {
+  const sign = delta > 0 ? "+" : delta < 0 ? "−" : "";
+  return sign + Math.abs(delta).toFixed(1);
+}
+
+export const candidateTone = delta => delta > 0 ? "point-gain" : delta < 0 ? "point-loss" : "point-even";
 
 // Vị trí sai lầm kế tiếp / trước đó so với thế cờ hiện tại t (-1 nếu không còn)
 export function nextMistake(loss, t) {

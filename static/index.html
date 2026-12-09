@@ -7,13 +7,15 @@
 <section class="left-column">
   <header class="page-heading">
     <h1>Phân tích ván cờ vây</h1>
-    <p class="mute" id="msg">Chọn file SGF để KataGo trên Oracle phân tích từng nước.</p>
+    <p class="mute" id="msg" role="status"></p>
   </header>
   <div class="card upload-card">
-    <div class="file-picker">
-      <input type="file" id="file" accept=".sgf">
-      <label class="file-pick" for="file">Chọn file SGF</label>
-      <span class="file-name mute" id="fileName" aria-live="polite">Chưa chọn file</span>
+    <div class="file-drop" id="sgfDrop">
+      <div class="file-picker">
+        <input type="file" id="file" accept=".sgf">
+        <label class="file-pick" for="file">Chọn tệp SGF</label>
+        <span class="file-name mute" id="fileName" aria-live="polite">Chưa chọn tệp</span>
+      </div>
     </div>
     <label class="depth-picker">Độ sâu
       <select id="visits"><option value="30">Nhanh (30)</option><option value="50" selected>Vừa (50)</option><option value="100">Kỹ (100)</option></select>
@@ -22,11 +24,40 @@
       <button id="confirmFile" type="button" hidden>Phân tích</button>
       <button id="cancelFile" type="button" hidden>Huỷ</button>
       <button id="stopAnalysis" type="button" hidden>Dừng phân tích</button>
+      <button id="openAnalysisResult" type="button" hidden>Mở kết quả</button>
+    </div>
+    <p class="mute" id="analysisStatus" role="status" hidden></p>
+    <div id="duplicateChoice" hidden>
+      <p class="mute" id="duplicateText"></p>
+      <div class="row">
+        <button id="duplicateOpen" type="button">Mở ván đã lưu</button>
+        <button id="duplicateForce" type="button">Phân tích lại</button>
+        <button id="duplicateDismiss" type="button">Bỏ qua</button>
+      </div>
     </div>
   </div>
   <details class="card" id="savedBox" open>
-    <summary><strong>Ván đã phân tích</strong> <span class="mute" id="savedCount"></span></summary>
+    <summary><strong>Ván đã phân tích</strong> <span class="mute" id="savedCount" aria-live="polite"></span></summary>
+    <div class="saved-filters">
+      <input id="savedSearch" type="search" aria-label="Tìm theo tên ván" placeholder="Tìm theo tên ván">
+      <select id="savedSize" aria-label="Lọc theo kích thước bàn"><option value="">Mọi cỡ bàn</option></select>
+      <select id="savedVisits" aria-label="Lọc theo độ sâu"><option value="">Mọi độ sâu</option></select>
+      <button id="savedReset" type="button" hidden>Xoá bộ lọc</button>
+    </div>
     <div id="saved"><p class="mute">Đang tải…</p></div>
+  </details>
+  <details class="card" id="backupCard">
+    <summary><strong>Sao lưu thư viện</strong></summary>
+    <div class="row">
+      <a href="/backup" download="go-review-library.json">Tải bản sao</a>
+      <button id="restoreChoose" type="button">Chọn bản sao</button>
+      <input type="file" id="restoreFile" accept=".json,application/json" hidden>
+    </div>
+    <p class="mute" id="restoreStatus" role="status"></p>
+    <div class="row" id="restoreActions" hidden>
+      <button id="restoreApply" type="button">Khôi phục</button>
+      <button id="restoreDismiss" type="button">Huỷ</button>
+    </div>
   </details>
   <details class="card" id="exportCard" hidden open>
     <summary><strong>Xuất ván cờ</strong></summary>
@@ -41,7 +72,7 @@
   <div class="card" id="viewer" hidden>
     <div id="stage">
     <svg id="board" viewBox="0 0 600 600" role="img" aria-label="Bàn cờ"></svg>
-    <div class="row ctl">
+    <div class="row ctl" id="moveControls">
       <button id="home" aria-label="Về đầu ván" title="Về đầu ván (Home)">⏮</button>
       <button id="prev" aria-label="Nước trước" title="Nước trước (←)">◀</button>
       <button id="next" aria-label="Nước sau" title="Nước sau (→)">▶</button>
@@ -49,7 +80,36 @@
       <button id="prevErr" title="Sai lầm trước, tức nước mất từ 3 điểm ( [ )">◀ Sai lầm</button>
       <button id="nextErr" title="Sai lầm sau, tức nước mất từ 3 điểm ( ] )">Sai lầm ▶</button>
       <button id="play" aria-pressed="false">▶ Phát</button>
+      <button id="trialStart" type="button" title="Đặt quân từ thế đang xem để tự tìm biến">Thử nước</button>
       <button id="focusExit" title="Thoát chế độ tập trung (Esc)">✕ Thoát tập trung</button>
+    </div>
+    <div class="row ctl" id="variationControls" hidden>
+      <button id="variationPrev" type="button">◀ Biến</button>
+      <span id="variationStatus" role="status"></span>
+      <button id="variationNext" type="button">Biến ▶</button>
+      <button id="variationClose" type="button">Về ván gốc</button>
+    </div>
+    <div id="trialControls" hidden>
+      <p id="trialStatus" role="status"></p>
+      <div class="row ctl">
+        <input id="trialPoint" type="text" maxlength="3" inputmode="text" aria-label="Toạ độ nước thử" placeholder="D4">
+        <button id="trialPlay" type="button">Đặt quân</button>
+        <button id="trialPass" type="button">Bỏ lượt</button>
+        <button id="trialUndo" type="button" title="Lùi một nước thử (←)">Lùi nước</button>
+        <button id="trialReset" type="button">Đặt lại</button>
+        <button id="trialClose" type="button">Về ván gốc</button>
+      </div>
+    </div>
+    <div id="practiceControls" hidden>
+      <p id="practiceStatus" role="status"></p>
+      <div class="row ctl">
+        <input id="practicePoint" type="text" maxlength="3" inputmode="text" aria-label="Toạ độ nước đi" placeholder="D4">
+        <button id="practiceGuess" type="button">Đoán</button>
+        <button id="practicePass" type="button">Bỏ lượt</button>
+        <button id="practiceReveal" type="button">Xem đáp án</button>
+        <button id="practiceNext" type="button" hidden>Câu tiếp</button>
+        <button id="practiceClose" type="button">Thoát luyện tập</button>
+      </div>
     </div>
     </div>
     <div class="row ctl">
@@ -64,7 +124,7 @@
 <aside class="right-column">
   <details class="card" id="insightCard" hidden open>
     <summary><strong>Chênh lệch điểm &amp; thông tin/gợi ý</strong></summary>
-    <div class="mute">Chênh lệch điểm (trên: Đen hơn, dưới: Trắng hơn). Chấm màu là nước đi bị mất điểm.</div>
+    <div class="mute">Chênh lệch điểm, hiển thị trong khoảng ±30 (trên: Đen hơn, dưới: Trắng hơn). Chấm màu là nước đi bị mất điểm.</div>
     <svg id="graph" viewBox="0 0 600 140" style="width:100%;cursor:pointer"></svg>
     <div class="legend" id="legend"></div>
     <div class="info" id="info"></div>
@@ -77,6 +137,28 @@
     <summary><strong>Những nước mất nhiều điểm nhất</strong></summary>
     <div id="list"></div>
   </details>
+  <details class="card" id="studyCard" hidden open>
+    <summary><strong>Phân tích thế cờ</strong></summary>
+    <div id="candidates"></div>
+    <button id="analyzePosition" type="button">Phân tích kỹ thế này</button>
+    <div class="row practice-start">
+      <label>Luyện bên <select id="practiceSide"><option value="B">Đen</option><option value="W">Trắng</option></select></label>
+      <button id="practiceStart" type="button">Tự đoán nước</button>
+    </div>
+  </details>
+  <details class="card" id="reviewCard" hidden open>
+    <summary><strong>Ghi chú và ghim thế cờ</strong></summary>
+    <div class="row">
+      <button id="markTurn" type="button" aria-pressed="false">Ghim thế này</button>
+      <select id="markedTurns" aria-label="Đến thế cờ đã ghim"><option value="">Đến thế đã ghim</option></select>
+    </div>
+    <label for="turnNote" id="noteLabel">Ghi chú thế cờ</label>
+    <textarea id="turnNote" maxlength="2000" rows="3"></textarea>
+    <div class="row">
+      <button id="saveNote" type="button">Lưu ghi chú</button>
+      <span class="mute" id="noteStatus" role="status"></span>
+    </div>
+  </details>
 </aside>
 </main>
 <details class="help-box">
@@ -87,5 +169,6 @@
   </div>
 </details>
 <div id="dim" hidden></div>
+<div id="boardTooltip" role="tooltip" hidden></div>
 <script type="module" src="js/main.js"></script>
 </body></html>

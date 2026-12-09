@@ -1,5 +1,5 @@
 // Dựng các thế cờ sau từng nước đi từ danh sách nước
-import { play, fromGtp } from "./go.js";
+import { play, fromGtp, isGtpCoordinate } from "./go.js";
 
 // Trả về ván cờ: pos[t] = bàn cờ sau t nước, nums[t][i] = số thứ tự nước đã đặt quân tại ô i
 export function buildGame({ n, komi, rules, moves, init, name, meta = {} }) {
@@ -7,7 +7,7 @@ export function buildGame({ n, komi, rules, moves, init, name, meta = {} }) {
     throw new Error("Kích thước bàn cờ phải từ 5 đến 19.");
   const point = (g, label) => {
     if (g === "pass") return null;
-    if (typeof g !== "string" || !/^[A-HJ-T](?:[1-9]|1[0-9])$/.test(g))
+    if (!isGtpCoordinate(g))
       throw new Error(`${label}: toạ độ không hợp lệ.`);
     const p = fromGtp(g, n);
     if (!p || p[0] < 0 || p[0] >= n || p[1] < 0 || p[1] >= n)
